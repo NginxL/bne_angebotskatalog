@@ -1,6 +1,6 @@
 import { IconSearch } from '@tabler/icons-react';
 import { useEffect, useState, type FormEvent } from 'react';
-import { EXAMPLE_INTERVAL_MS, EXAMPLE_QUERIES } from './examples';
+import { EXAMPLE_INTERVAL_MS, EXAMPLE_QUERIES, EXAMPLE_TYPING_MS } from './examples';
 
 // The backend accepts 1–1000 characters after trimming
 const MAX_LENGTH = 1000;
@@ -10,16 +10,26 @@ interface SearchFormProps {
   onSearch: (query: string) => void;
 }
 
-/** One-line free-text search; the placeholder cycles through examples. Key it by the query to reset it. */
+/** One-line free-text search; the placeholder types out examples in turn. Key it by the query to reset it. */
 export const SearchForm = ({ initialQuery, onSearch }: SearchFormProps) => {
   const [draft, setDraft] = useState(initialQuery);
-  const [example, setExample] = useState(0);
+  const [exampleIndex, setExampleIndex] = useState(0);
+  const [typedLength, setTypedLength] = useState(0);
   const query = draft.trim();
+  const example = EXAMPLE_QUERIES[exampleIndex];
 
   useEffect(() => {
-    const timer = setInterval(() => setExample((index) => (index + 1) % EXAMPLE_QUERIES.length), EXAMPLE_INTERVAL_MS);
-    return () => clearInterval(timer);
-  }, []);
+    if (typedLength < example.length) {
+      const timer = setTimeout(() => setTypedLength((length) => length + 1), EXAMPLE_TYPING_MS);
+      return () => clearTimeout(timer);
+    }
+
+    const timer = setTimeout(() => {
+      setExampleIndex((index) => (index + 1) % EXAMPLE_QUERIES.length);
+      setTypedLength(0);
+    }, EXAMPLE_INTERVAL_MS);
+    return () => clearTimeout(timer);
+  }, [example, typedLength]);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -34,7 +44,7 @@ export const SearchForm = ({ initialQuery, onSearch }: SearchFormProps) => {
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         maxLength={MAX_LENGTH}
-        placeholder={EXAMPLE_QUERIES[example]}
+        placeholder={example.slice(0, typedLength)}
         className="min-w-0 flex-1 rounded-l-full border border-r-0 border-[var(--border)] bg-transparent py-3 pl-6 pr-4 text-[var(--text-h)] focus:border-[var(--accent)] focus:outline-none"
       />
       <button

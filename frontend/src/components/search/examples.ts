@@ -7,5 +7,8 @@ export const EXAMPLE_QUERIES = [
   'Ein Film mit Gespräch für unsere Oberstufe ...',
 ];
 
-/** How long each example stays in the placeholder. */
+/** How long a fully typed example stays in the placeholder before the next one starts. */
 export const EXAMPLE_INTERVAL_MS = 6000;
+
+/** How fast the examples are typed into the placeholder, one character per tick. */
+export const EXAMPLE_TYPING_MS = 40;

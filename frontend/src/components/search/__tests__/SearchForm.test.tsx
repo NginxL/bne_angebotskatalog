@@ -1,15 +1,24 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { EXAMPLE_INTERVAL_MS, EXAMPLE_QUERIES } from '../examples';
+import { EXAMPLE_INTERVAL_MS, EXAMPLE_QUERIES, EXAMPLE_TYPING_MS } from '../examples';
 import { SearchForm } from '../SearchForm';
 
 const onSearch = jest.fn();
 
-beforeEach(() => onSearch.mockReset());
+beforeEach(() => {
+  jest.useFakeTimers();
+  onSearch.mockReset();
+});
 
 afterEach(() => jest.useRealTimers());
 
 const input = () => screen.getByRole('searchbox', { name: 'Angebote suchen' });
 const submitButton = () => screen.getByRole('button', { name: 'Suchen' });
+
+const typeOut = (example: string) => {
+  for (let index = 0; index < example.length; index += 1) {
+    act(() => jest.advanceTimersByTime(EXAMPLE_TYPING_MS));
+  }
+};
 
 test('is one round line with the search button right of it', () => {
   render(<SearchForm initialQuery="" onSearch={onSearch} />);
@@ -45,16 +54,33 @@ test('cannot submit blank text', () => {
   expect(onSearch).not.toHaveBeenCalled();
 });
 
-test('the placeholder cycles through the examples', () => {
-  jest.useFakeTimers();
+test('types the example into the placeholder one character at a time', () => {
   const { unmount } = render(<SearchForm initialQuery="" onSearch={onSearch} />);
-  const seen = [input().getAttribute('placeholder')];
-  for (let step = 0; step < EXAMPLE_QUERIES.length; step += 1) {
+  expect(input()).toHaveAttribute('placeholder', '');
+
+  act(() => jest.advanceTimersByTime(EXAMPLE_TYPING_MS));
+  expect(input()).toHaveAttribute('placeholder', EXAMPLE_QUERIES[0].slice(0, 1));
+  act(() => jest.advanceTimersByTime(EXAMPLE_TYPING_MS));
+  expect(input()).toHaveAttribute('placeholder', EXAMPLE_QUERIES[0].slice(0, 2));
+
+  unmount();
+  expect(jest.getTimerCount()).toBe(0);
+});
+
+test('cycles through the examples after each has been typed and paused', () => {
+  const { unmount } = render(<SearchForm initialQuery="" onSearch={onSearch} />);
+
+  for (const example of EXAMPLE_QUERIES) {
+    expect(input()).toHaveAttribute('placeholder', '');
+    typeOut(example);
+    expect(input()).toHaveAttribute('placeholder', example);
     act(() => jest.advanceTimersByTime(EXAMPLE_INTERVAL_MS));
-    seen.push(input().getAttribute('placeholder'));
   }
 
-  expect(seen).toEqual([...EXAMPLE_QUERIES, EXAMPLE_QUERIES[0]]);
+  expect(input()).toHaveAttribute('placeholder', '');
+  act(() => jest.advanceTimersByTime(EXAMPLE_TYPING_MS));
+  expect(input()).toHaveAttribute('placeholder', EXAMPLE_QUERIES[0].slice(0, 1));
+
   unmount();
   expect(jest.getTimerCount()).toBe(0);
 });
