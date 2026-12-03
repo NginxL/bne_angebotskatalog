@@ -1,0 +1,69 @@
+# Dev stack: no frontend container. Vite runs on the host
+# (cd frontend && npm run dev -- --host 0.0.0.0) and nginx proxies / to it.
+networks:
+  backend-network:
+    driver: bridge
+
+services:
+  db:
+    image: mariadb:latest
+    container_name: bne_db
+    restart: unless-stopped
+    # Don't expose ports to host - only accessible within the network
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+      # The entrypoint creates this database and user (GRANT ALL on it only)
+      MARIADB_DATABASE: institutions
+      MARIADB_USER: institutions
+      MARIADB_PASSWORD: ${INSTITUTIONS_DB_PASSWORD:?INSTITUTIONS_DB_PASSWORD must be set}
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./database:/docker-entrypoint-initdb.d
+    networks:
+      - backend-network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: bne_backend
+    restart: unless-stopped
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      INSTITUTIONS_DB_PASSWORD: ${INSTITUTIONS_DB_PASSWORD:?INSTITUTIONS_DB_PASSWORD must be set}
+      DB_ECHO: ${DB_ECHO:-false}
+      # Login (README-OAuth2-OIDC.md); without them the write endpoints answer 503
+      AUTHENTIK_ISSUER: ${AUTHENTIK_ISSUER:-}
+      AUTHENTIK_APPLICATION: ${AUTHENTIK_APPLICATION:-}
+      AUTHENTIK_CLIENT_ID: ${AUTHENTIK_CLIENT_ID:-}
+      AUTHENTIK_CLIENT_SECRET: ${AUTHENTIK_CLIENT_SECRET:-}
+      AUTHENTIK_REDIRECT_URI: ${AUTHENTIK_REDIRECT_URI:-}
+    volumes:
+      # uvicorn reloads on changes in app/; includes backend/public, the upload folder
+      - ./backend:/app
+    networks:
+      - backend-network
+    depends_on:
+      - db
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  nginx:
+    image: nginx:alpine
+    container_name: bne_nginx
+    restart: unless-stopped
+    ports:
+      - "${PORT}:80"
+    volumes:
+      - ./nginx/conf/nginx.dev.conf:/etc/nginx/nginx.conf:ro
+    networks:
+      - backend-network
+    depends_on:
+      - backend
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  db_data:
+    driver: local

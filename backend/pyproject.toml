@@ -1,0 +1,16 @@
+# pytest reads its settings from pytest.ini, which takes precedence over a
+# [tool.pytest.ini_options] section here.
+
+# The tests live next to the code they cover (app/tests/, app/routers/tests/),
+# so `--cov=app` would otherwise report the test modules as application code.
+[tool.coverage.run]
+# SQLAlchemy's async layer runs the endpoint bodies in greenlets; without
+# "greenlet" everything after the first `await db.execute(...)` shows as
+# uncovered. "thread" keeps the default tracing for regular threads.
+concurrency = ["greenlet", "thread"]
+branch = true
+omit = [
+    "conftest.py",
+    "app/tests/*",
+    "app/routers/tests/*",
+]

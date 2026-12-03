@@ -1,0 +1,74 @@
+version: '3'
+
+includes:
+  lib:
+    taskfile: ../codebox/taskfile.yml
+
+tasks:
+  dev:up:
+    desc: Run DB, backend and nginx in containers and Vite locally, served on ${PORT} from .env
+    deps: [fe:install]
+    cmds:
+      - task: demo:images
+      - docker compose -f docker-compose.dev.yml up -d --build
+      - cd frontend && npm run dev -- --host 0.0.0.0
+
+  dev:down:
+    desc: Stop the dev containers
+    cmds:
+      - docker compose -f docker-compose.dev.yml down
+
+  demo:images:
+    desc: Copy the demo images the seed refers to (assets/images) into the dev upload folder backend/public
+    cmds:
+      - cp assets/images/*.png backend/public/
+
+  demo:images:prod:
+    desc: Copy the demo images into the uploads volume of the running prod backend
+    preconditions:
+      - sh: docker ps -q -f name=^bne_backend$ -f status=running | grep -q .
+        msg: "bne_backend is not running: start the stack first (docker compose up -d --build)"
+    cmds:
+      - docker cp assets/images/. bne_backend:/app/public/
+
+  test:
+    desc: Run the backend tests (needs backend/.venv, see backend/README-Tests.md)
+    dir: backend
+    preconditions:
+      - sh: test -x .venv/bin/python
+        msg: "backend/.venv is missing: cd backend && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt"
+    cmds:
+      - .venv/bin/python -m pytest {{.CLI_ARGS}}
+
+  test:cov:
+    desc: Run the backend tests with coverage (HTML report in backend/htmlcov)
+    dir: backend
+    preconditions:
+      - sh: test -x .venv/bin/python
+        msg: "backend/.venv is missing: cd backend && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt"
+    cmds:
+      - .venv/bin/python -m pytest --cov=app --cov-report=html --cov-report=term-missing {{.CLI_ARGS}}
+
+  fe:install:
+    desc: Install the frontend dependencies when package-lock.json changed (or on a new machine)
+    dir: frontend
+    sources:
+      - package-lock.json
+    generates:
+      - node_modules/.package-lock.json
+    cmds:
+      - npm ci
+
+  fe:test:
+    desc: Run the frontend tests
+    dir: frontend
+    deps: [fe:install]
+    cmds:
+      - npm test -- {{.CLI_ARGS}}
+
+  fe:lint:
+    desc: Lint the frontend
+    dir: frontend
+    deps: [fe:install]
+    cmds:
+      - npm run lint

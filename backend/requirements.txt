@@ -1,0 +1,13 @@
+fastapi>=0.68.0
+uvicorn>=0.15.0
+sqlalchemy>=2.0.0
+aiomysql>=0.1.14
+pydantic>=2.0.0
+greenlet
+httpx>=0.23.0
+joserfc>=1.0.0           # JWT validation against Authentik's JWKS
+python-multipart>=0.0.9  # file uploads (UploadFile)
+pytest>=7.0.0
+pytest-asyncio>=0.21.0
+pytest-cov>=4.0.0
+aiosqlite>=0.19           # SQLite driver used by the tests

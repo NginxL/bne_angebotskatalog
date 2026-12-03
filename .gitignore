@@ -1,0 +1,25 @@
+.vscode
+# IntelliJ IDEA
+.idea
+
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+
+backend/.venv/
+backend/.coverage
+backend/htmlcov/
+# uploads (user data); the folder itself is kept for the /public mount
+backend/public/*
+!backend/public/.gitkeep
+
+**/__pycache__
+
+.DS_Store
+
+**/.env
+
+**/file::memory:
+
+# Task checksums (sources/generates)
+.task/
