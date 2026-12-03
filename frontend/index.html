@@ -4,10 +4,150 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Bildung für nachhaltige Entwicklung in Magdeburg." />
     <title>BNE Angebotskatalog</title>
+    <!--
+      Shown until the app renders into #root and replaces it. Copies the colors and fonts of
+      src/index.css, the header of src/components/layout/Header.tsx, the page width of
+      src/components/layout/Page.tsx and the dots of src/components/loading/Loading.tsx:
+      keep them in step.
+    -->
+    <style>
+      :root {
+        --text: #4b5563;
+        --text-h: #0f172a;
+        --accent: #059669;
+        --bg: #fff;
+        --border: #e5e7eb;
+        font: 18px/145% system-ui, 'Segoe UI', Roboto, sans-serif;
+        letter-spacing: 0.18px;
+        color-scheme: light dark;
+        color: var(--text);
+        background: var(--bg);
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+      @media (max-width: 1024px) {
+        :root {
+          font-size: 16px;
+        }
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --text: #9ca3af;
+          --text-h: #f3f4f6;
+          --accent: #34d399;
+          --bg: #16171d;
+          --border: #2e303a;
+        }
+      }
+      body {
+        margin: 0;
+      }
+      #root {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+      .boot-header {
+        border-bottom: 1px solid var(--border);
+      }
+      .boot-bar,
+      .boot-main {
+        box-sizing: border-box;
+        width: 100%;
+        max-width: 64rem;
+        margin: 0 auto;
+        padding: 1rem 1.5rem;
+      }
+      .boot-brand {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+      .boot-brand svg {
+        width: 2rem;
+        height: 2rem;
+      }
+      .boot-name {
+        font-size: 1.125rem;
+        line-height: 1.75rem;
+        font-weight: 600;
+        letter-spacing: -0.025em;
+        color: var(--text-h);
+      }
+      .boot-tagline {
+        margin: 0 0 0 2.75rem;
+        font-size: 0.75rem;
+        line-height: 1rem;
+      }
+      .boot-main {
+        flex: 1;
+        display: flex;
+        justify-content: center;
+        padding: calc(2.5rem + 12vh) 1.5rem 2.5rem;
+      }
+      .boot-dots {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 10px;
+      }
+      .boot-dots span {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: currentColor;
+        animation: boot-pulse 1.2s ease-in-out infinite;
+      }
+      .boot-dots span:nth-child(2) {
+        animation-delay: 0.2s;
+      }
+      .boot-dots span:nth-child(3) {
+        animation-delay: 0.4s;
+      }
+      @keyframes boot-pulse {
+        0%,
+        100% {
+          transform: scale(0.5);
+          opacity: 0.4;
+        }
+        50% {
+          transform: scale(1);
+          opacity: 1;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-dots span {
+          animation: none;
+          opacity: 0.7;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <header class="boot-header">
+        <div class="boot-bar">
+          <div class="boot-brand">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21c.5 -4.5 2.5 -8 7 -10"/><path d="M9 18c6.218 0 10.5 -3.288 11 -12v-2h-4.014c-9 0 -11.986 4 -12 9c0 1 0 3 2 5h3z"/></svg>
+            <span class="boot-name">BNE Angebotskatalog</span>
+          </div>
+          <p class="boot-tagline">Bildung für nachhaltige Entwicklung in Magdeburg.</p>
+        </div>
+      </header>
+      <main class="boot-main">
+        <span class="boot-dots" role="status" aria-label="Wird geladen"><span></span><span></span><span></span></span>
+        <noscript>
+          <style>
+            .boot-dots {
+              display: none;
+            }
+          </style>
+          Der BNE Angebotskatalog braucht JavaScript. Bitte schalten Sie es in Ihrem Browser ein.
+        </noscript>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
