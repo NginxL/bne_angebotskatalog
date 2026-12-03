@@ -1,133 +1,32 @@
 <!DOCTYPE html>
+
 <html lang="de">
 
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hackathon Timetable - Bildung für nachhaltige Entwicklung</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+    <meta charset="UTF-8"></meta>
+    <title>Hallo Welt</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 
-<body class="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-sky-50 text-slate-800">
-  <header class="px-6 pt-14 pb-8 text-center">
-    <p class="text-sm font-semibold uppercase tracking-widest text-emerald-600">Hackathon Angebotskatalog</p>
-    <h1 class="mt-2 text-3xl font-bold text-slate-900 sm:text-4xl">
-      Bildung für nachhaltige Entwicklung
-    </h1>
-    <p class="mt-3 text-slate-500">Timetable - drei Tage voller Basics, Advanced und freiem Arbeiten</p>
-    <a href="ressources/"
-      class="mt-6 inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2">
-      Ressourcen ansehen
-      <span aria-hidden="true">&rarr;</span>
-    </a>
-  </header>
+<body>
+    <div class="header">
+        <select id="institution-select">
+            <option id="institution-options" value="loading"> Loading</option>
+        </select>
+    </div>
+    <div class="content">
+        <div class="left">
+            <h1 id="title">Loading ...</h1>
+        </div>
+        <div class="right">
+            <img id="image" src="loading" width="100%">
+        </div>
+    </div>
+    <script src="institutionen.js">
+    </script>
+    <script src="index.js">
+    </script>
 
-  <main class="mx-auto grid max-w-6xl gap-8 px-6 pb-16 lg:grid-cols-3">
-    <!-- Tag 1 -->
-    <section class="flex flex-col overflow-hidden rounded-2xl bg-white shadow-lg ring-1 ring-slate-100">
-      <div class="bg-emerald-600 px-6 py-4">
-        <h2 class="text-xl font-semibold text-white">Tag 1</h2>
-        <p class="text-sm text-emerald-100">Basics</p>
-      </div>
-      <ul class="divide-y divide-slate-100">
-        <li class="flex items-start gap-4 px-6 py-4">
-          <span
-            class="mt-0.5 w-16 shrink-0 rounded-md bg-emerald-50 px-2 py-1 text-center text-sm font-semibold text-emerald-700">10:00</span>
-          <span class="text-slate-700">Begrüßung, Zeitplan und Ausblick Tag 1</span>
-        </li>
-        <li class="flex items-start gap-4 px-6 py-4">
-          <span
-            class="mt-0.5 w-16 shrink-0 rounded-md bg-emerald-50 px-2 py-1 text-center text-sm font-semibold text-emerald-700">10:30</span>
-          <span class="text-slate-700">Basic Tools Part 1 (CodeEditor, HTML, CSS, Javascript)</span>
-        </li>
-        <li class="flex items-start gap-4 px-6 py-4">
-          <span
-            class="mt-0.5 w-16 shrink-0 rounded-md bg-amber-50 px-2 py-1 text-center text-sm font-semibold text-amber-700">13:00</span>
-          <span class="text-slate-700">Mittagessen</span>
-        </li>
-        <li class="flex items-start gap-4 px-6 py-4">
-          <span
-            class="mt-0.5 w-16 shrink-0 rounded-md bg-emerald-50 px-2 py-1 text-center text-sm font-semibold text-emerald-700">14:00</span>
-          <span class="text-slate-700">Basic Tools Part 2 (Browser)</span>
-        </li>
-        <li class="flex items-start gap-4 px-6 py-4">
-          <span
-            class="mt-0.5 w-16 shrink-0 rounded-md bg-sky-50 px-2 py-1 text-center text-sm font-semibold text-sky-700">16:00</span>
-          <span class="text-slate-700">freies Arbeiten</span>
-        </li>
-      </ul>
-    </section>
-
-    <!-- Tag 2 -->
-    <section class="flex flex-col overflow-hidden rounded-2xl bg-white shadow-lg ring-1 ring-slate-100">
-      <div class="bg-sky-600 px-6 py-4">
-        <h2 class="text-xl font-semibold text-white">Tag 2</h2>
-        <p class="text-sm text-sky-100">Advanced</p>
-      </div>
-      <ul class="divide-y divide-slate-100">
-        <li class="flex items-start gap-4 px-6 py-4">
-          <span
-            class="mt-0.5 w-16 shrink-0 rounded-md bg-sky-50 px-2 py-1 text-center text-sm font-semibold text-sky-700">10:00</span>
-          <span class="text-slate-700">Zeitplan und Ausblick Tag 2</span>
-        </li>
-        <li class="flex items-start gap-4 px-6 py-4">
-          <span
-            class="mt-0.5 w-16 shrink-0 rounded-md bg-sky-50 px-2 py-1 text-center text-sm font-semibold text-sky-700">10:30</span>
-          <span class="text-slate-700">Advanced Tools Part 1 (Tailwind, penpot)</span>
-        </li>
-        <li class="flex items-start gap-4 px-6 py-4">
-          <span
-            class="mt-0.5 w-16 shrink-0 rounded-md bg-amber-50 px-2 py-1 text-center text-sm font-semibold text-amber-700">13:00</span>
-          <span class="text-slate-700">Mittagessen</span>
-        </li>
-        <li class="flex items-start gap-4 px-6 py-4">
-          <span
-            class="mt-0.5 w-16 shrink-0 rounded-md bg-sky-50 px-2 py-1 text-center text-sm font-semibold text-sky-700">14:00</span>
-          <span class="text-slate-700">Advanced Tools Part 2 (Git, NodeJS)</span>
-        </li>
-        <li class="flex items-start gap-4 px-6 py-4">
-          <span
-            class="mt-0.5 w-16 shrink-0 rounded-md bg-emerald-50 px-2 py-1 text-center text-sm font-semibold text-emerald-700">16:00</span>
-          <span class="text-slate-700">freies Arbeiten</span>
-        </li>
-      </ul>
-    </section>
-
-    <!-- Tag 3 -->
-    <section class="flex flex-col overflow-hidden rounded-2xl bg-white shadow-lg ring-1 ring-slate-100">
-      <div class="bg-violet-600 px-6 py-4">
-        <h2 class="text-xl font-semibold text-white">Tag 3</h2>
-        <p class="text-sm text-violet-100">Expert &amp; Abschluss</p>
-      </div>
-      <ul class="divide-y divide-slate-100">
-        <li class="flex items-start gap-4 px-6 py-4">
-          <span
-            class="mt-0.5 w-16 shrink-0 rounded-md bg-violet-50 px-2 py-1 text-center text-sm font-semibold text-violet-700">10:00</span>
-          <span class="text-slate-700">Zeitplan und Ausblick Tag 3</span>
-        </li>
-        <li class="flex items-start gap-4 px-6 py-4">
-          <span
-            class="mt-0.5 w-16 shrink-0 rounded-md bg-violet-50 px-2 py-1 text-center text-sm font-semibold text-violet-700">10:30</span>
-          <span class="text-slate-700">Advanced Tools Part 3 (APIs, Developer Tools)</span>
-        </li>
-        <li class="flex items-start gap-4 px-6 py-4">
-          <span
-            class="mt-0.5 w-16 shrink-0 rounded-md bg-amber-50 px-2 py-1 text-center text-sm font-semibold text-amber-700">13:00</span>
-          <span class="text-slate-700">Mittagessen</span>
-        </li>
-        <li class="flex items-start gap-4 px-6 py-4">
-          <span
-            class="mt-0.5 w-16 shrink-0 rounded-md bg-emerald-50 px-2 py-1 text-center text-sm font-semibold text-emerald-700">14:00</span>
-          <span class="text-slate-700">freies Arbeiten</span>
-        </li>
-        <li class="flex items-start gap-4 px-6 py-4">
-          <span
-            class="mt-0.5 w-16 shrink-0 rounded-md bg-rose-50 px-2 py-1 text-center text-sm font-semibold text-rose-700">17:00</span>
-          <span class="text-slate-700">Feedback und Rückblick</span>
-        </li>
-      </ul>
-    </section>
-  </main>
 </body>
 
 </html>
