@@ -42,6 +42,10 @@ class AuthentikSettings:
     client_id: str
     client_secret: str
     redirect_uri: str
+    # Base URL as the browser reaches Authentik (AUTHENTIK_PUBLIC_ISSUER), for the
+    # authorize redirect; empty means the same as issuer_base. The backend's own
+    # calls (JWKS, token) and the `iss` check always use issuer_base.
+    public_issuer_base: str = ""
 
     @property
     def issuer(self) -> str:
@@ -58,7 +62,7 @@ class AuthentikSettings:
 
     @property
     def authorize_url(self) -> str:
-        return f"{self.issuer_base}authorize/"
+        return f"{self.public_issuer_base or self.issuer_base}authorize/"
 
 
 def authentik_settings() -> AuthentikSettings | None:
@@ -76,8 +80,12 @@ def authentik_settings() -> AuthentikSettings | None:
     }
     if not all(values.values()):
         return None
-    if not values["issuer_base"].endswith("/"):
-        values["issuer_base"] += "/"
+    # Optional: only needed when the browser reaches Authentik under another
+    # host than the backend (dev: host.docker.internal vs. localhost)
+    values["public_issuer_base"] = os.getenv("AUTHENTIK_PUBLIC_ISSUER", "")
+    for name in ("issuer_base", "public_issuer_base"):
+        if values[name] and not values[name].endswith("/"):
+            values[name] += "/"
     return AuthentikSettings(**values)
 
 

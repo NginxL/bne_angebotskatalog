@@ -53,13 +53,26 @@ Endpoints and dependencies (`app/auth.py`):
 | `AUTHENTIK_CLIENT_ID`     | from the provider                               |
 | `AUTHENTIK_CLIENT_SECRET` | from the provider                               |
 | `AUTHENTIK_REDIRECT_URI`  | `https://<your host>/callback`; must match the provider exactly |
+| `AUTHENTIK_PUBLIC_ISSUER` | optional, see below                             |
 
 All five must be set, or login is off. The backend derives:
 
 - issuer (`iss`): `AUTHENTIK_ISSUER` + slug + `/`
 - keys: `<issuer>jwks/`
-- authorize: `AUTHENTIK_ISSUER` + `authorize/`
+- authorize: `AUTHENTIK_PUBLIC_ISSUER` (or `AUTHENTIK_ISSUER`) + `authorize/`
 - token: `AUTHENTIK_ISSUER` + `token/`
+
+`AUTHENTIK_ISSUER` is the URL the **backend** uses (JWKS, token exchange, `iss` check). The authorize URL is opened
+by the **browser**; if the browser reaches Authentik under another host, set `AUTHENTIK_PUBLIC_ISSUER`. Typical in
+dev, with Authentik in a container on port 9000:
+
+```dotenv
+AUTHENTIK_ISSUER=http://host.docker.internal:9000/application/o/   # from the backend container
+AUTHENTIK_PUBLIC_ISSUER=http://localhost:9000/application/o/       # from the browser on the host
+```
+
+Authentik puts the host of the token request into `iss`; the token exchange goes through the backend, so `iss`
+uses `AUTHENTIK_ISSUER`'s host.
 
 The frontend needs **no** settings: it reads the public part from `GET /api/auth/config`. That also keeps the
 redirect URI the same on both sides.

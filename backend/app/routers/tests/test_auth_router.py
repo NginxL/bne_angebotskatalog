@@ -27,6 +27,20 @@ class TestConfig:
         }
         assert AUTHENTIK_ENV["AUTHENTIK_CLIENT_SECRET"] not in response.text
 
+    @pytest.mark.usefixtures("authentik_env")
+    async def test_authorize_url_uses_the_public_issuer(self, client, monkeypatch):
+        monkeypatch.setenv("AUTHENTIK_PUBLIC_ISSUER", "http://localhost:9000/application/o/")
+        response = await client.get("/api/auth/config")
+        assert response.status_code == 200
+        assert response.json()["authorize_url"] == "http://localhost:9000/application/o/authorize/"
+
+    async def test_public_issuer_does_not_change_the_token_exchange(self, client, fake_authentik, monkeypatch):
+        monkeypatch.setenv("AUTHENTIK_PUBLIC_ISSUER", "http://localhost:9000/application/o/")
+        response = await client.post("/api/auth/token", json=EXCHANGE)
+        # FakeAuthentik answers only on AUTHENTIK_ISSUER's token URL
+        assert response.status_code == 200, response.text
+        assert len(fake_authentik.token_requests) == 1
+
 
 class TestTokenExchange:
     async def test_not_configured_is_503(self, client):

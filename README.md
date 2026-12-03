@@ -106,8 +106,9 @@ Everything comes from the root `.env`; compose passes each service only what it 
 | `AUTHENTIK_CLIENT_ID`      | no¹      | backend        | from the Authentik provider                                |
 | `AUTHENTIK_CLIENT_SECRET`  | no¹      | backend        | from the Authentik provider                                |
 | `AUTHENTIK_REDIRECT_URI`   | no¹      | backend        | `https://<host>/callback`, exactly as in the provider      |
+| `AUTHENTIK_PUBLIC_ISSUER`  | no       | backend        | `AUTHENTIK_ISSUER` as the browser reaches it, if different (dev: `http://localhost:9000/application/o/`) |
 
-¹ All five or none. Without them the catalogue is read-only: write endpoints answer 503 and the frontend shows no
+¹ All five or none (`AUTHENTIK_PUBLIC_ISSUER` is extra and defaults to `AUTHENTIK_ISSUER`). Without them the catalogue is read-only: write endpoints answer 503 and the frontend shows no
 login. Setup and roles: `backend/README-OAuth2-OIDC.md`.
 
 The frontend has no settings of its own: it calls `/api` relative to its origin and reads the login settings from
