@@ -3,19 +3,18 @@ import { useCallback, useMemo, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
 import { getAgent } from '../api/agents';
 import { getInstitution } from '../api/institutions';
-import { deleteOffer, getOffer } from '../api/offers';
+import { getOffer } from '../api/offers';
 import { AddressBlock } from '../components/catalog/AddressBlock';
 import { AgentCard } from '../components/catalog/AgentCard';
-import { BackLink } from '../components/catalog/BackLink';
 import { EditActions } from '../components/catalog/EditActions';
 import { LinkAnchor } from '../components/catalog/LinkAnchor';
+import { PageTopBar } from '../components/catalog/PageTopBar';
 import { SdgBadges } from '../components/catalog/SdgBadges';
 import { Section } from '../components/catalog/Section';
 import { ImageWithFallback } from '../components/common/ImageWithFallback';
 import { Loaded } from '../components/common/Loaded';
 import { NotFound } from '../components/common/NotFound';
 import { Tag } from '../components/common/Tag';
-import { DeleteButton } from '../components/form/DeleteButton';
 import { Page } from '../components/layout/Page';
 import { useAppSelector } from '../hooks/redux';
 import { useAsync } from '../hooks/useAsync';
@@ -61,13 +60,15 @@ const OfferDetails = ({ offer }: { offer: Offer }) => {
   const loadAgent = useMemo(() => (agentId === null ? null : () => getAgent(agentId, token)), [agentId, token]);
   const agent = useAsync(loadAgent).data;
 
-  const institutionPath = `/institutionen/${institutionId}`;
+  const institutionPath = `/institutions/${institutionId}`;
   const canEdit = canEditInstitution(session?.user, institutionId);
   const recurrence = recurrenceLabel(offer.timeframe_recurrence_interval, offer.timeframe_recurrence_unit);
 
   return (
     <Page title={`${offer.name} – BNE Angebotskatalog`}>
-      <BackLink to={institutionPath}>{institution ? `Zu ${institution.name}` : 'Zur Institution'}</BackLink>
+      <PageTopBar backTo={institutionPath} backLabel={institution ? `Zu ${institution.name}` : 'Zur Institution'}>
+        <EditActions editTo={canEdit ? `/offers/${offer.id}/edit` : undefined} />
+      </PageTopBar>
       {offer.image_url && (
         <img src={offer.image_url} alt="" className="mb-6 aspect-[21/9] w-full rounded-lg object-cover" />
       )}
@@ -87,16 +88,6 @@ const OfferDetails = ({ offer }: { offer: Offer }) => {
             <span>{institution.name}</span>
           </p>
         )}
-        <EditActions editTo={canEdit ? `/angebote/${offer.id}/bearbeiten` : undefined}>
-          {canEdit && (
-            <DeleteButton
-              label="Angebot löschen"
-              question={`„${offer.name}“ löschen?`}
-              run={(authToken) => deleteOffer(offer.id, authToken)}
-              redirectTo={institutionPath}
-            />
-          )}
-        </EditActions>
       </div>
 
       <p className="mt-8 whitespace-pre-line">{offer.description}</p>

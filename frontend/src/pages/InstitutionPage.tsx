@@ -1,16 +1,17 @@
-import { IconBuildingCommunity, IconPlus } from '@tabler/icons-react';
+import { IconBuildingCommunity } from '@tabler/icons-react';
 import { useCallback } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { getAgents } from '../api/agents';
 import { getInstitution } from '../api/institutions';
 import { getOffers } from '../api/offers';
 import { AddressBlock } from '../components/catalog/AddressBlock';
 import { AgentCard } from '../components/catalog/AgentCard';
-import { BackLink } from '../components/catalog/BackLink';
-import { ACTION_LINK, EditActions } from '../components/catalog/EditActions';
+import { AddCardLink } from '../components/catalog/AddCardLink';
+import { EditActions } from '../components/catalog/EditActions';
 import { InstitutionDeleteButton } from '../components/catalog/InstitutionDeleteButton';
 import { LinkAnchor } from '../components/catalog/LinkAnchor';
 import { OFFER_GRID, OfferCard } from '../components/catalog/OfferCard';
+import { PageTopBar } from '../components/catalog/PageTopBar';
 import { Section } from '../components/catalog/Section';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { errorText } from '../components/common/errorText';
@@ -59,7 +60,11 @@ const InstitutionDetails = ({ institution }: { institution: Institution }) => {
 
   return (
     <Page title={`${institution.name} – BNE Angebotskatalog`}>
-      <BackLink to="/institutionen">Alle Institutionen</BackLink>
+      <PageTopBar backTo="/institutions" backLabel="Alle Institutionen">
+        <EditActions editTo={canEdit ? `/institutions/${id}/edit` : undefined}>
+          {isRedaktion(me) && <InstitutionDeleteButton institution={institution} offers={offers.data} agents={agents.data} />}
+        </EditActions>
+      </PageTopBar>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
         <ImageWithFallback
           src={institution.logo_url}
@@ -72,23 +77,6 @@ const InstitutionDetails = ({ institution }: { institution: Institution }) => {
           <div>
             <Tag>{INSTITUTION_TYPE_LABELS[institution.institution_type]}</Tag>
           </div>
-          <EditActions editTo={canEdit ? `/institutionen/${id}/bearbeiten` : undefined}>
-            {canEdit && (
-              <Link to={`/institutionen/${id}/angebote/neu`} className={ACTION_LINK}>
-                <IconPlus size={16} aria-hidden="true" />
-                Neues Angebot
-              </Link>
-            )}
-            {isRedaktion(me) && (
-              <>
-                <Link to={`/institutionen/${id}/agenten/neu`} className={ACTION_LINK}>
-                  <IconPlus size={16} aria-hidden="true" />
-                  Neue Ansprechperson
-                </Link>
-                <InstitutionDeleteButton institution={institution} offers={offers.data} agents={agents.data} />
-              </>
-            )}
-          </EditActions>
         </div>
       </div>
 
@@ -101,18 +89,23 @@ const InstitutionDetails = ({ institution }: { institution: Institution }) => {
         </div>
       </div>
 
-      <Section title="Angebote">
+      <Section title="Angebote" hideTitle>
         {offers.loading ? (
           <Loading />
         ) : offers.failed ? (
           <ErrorMessage title="Die Angebote konnten nicht geladen werden." message={errorText(offers.error)} />
-        ) : offers.data?.length ? (
+        ) : offers.data?.length || canEdit ? (
           <ul className={OFFER_GRID}>
-            {offers.data.map((offer) => (
+            {offers.data?.map((offer) => (
               <li key={offer.id} className="flex">
                 <OfferCard offer={offer} />
               </li>
             ))}
+            {canEdit && (
+              <li className="flex">
+                <AddCardLink to={`/institutions/${id}/offers/new`} label="Neues Angebot" className="min-h-72 w-72" />
+              </li>
+            )}
           </ul>
         ) : (
           <p>Noch keine Angebote.</p>
@@ -124,13 +117,18 @@ const InstitutionDetails = ({ institution }: { institution: Institution }) => {
           <Loading />
         ) : agents.failed ? (
           <ErrorMessage title="Die Ansprechpersonen konnten nicht geladen werden." message={errorText(agents.error)} />
-        ) : agents.data?.length ? (
+        ) : agents.data?.length || isRedaktion(me) ? (
           <ul className="grid gap-4 sm:grid-cols-2">
-            {agents.data.map((agent) => (
+            {agents.data?.map((agent) => (
               <li key={agent.id}>
                 <AgentCard agent={agent} />
               </li>
             ))}
+            {isRedaktion(me) && (
+              <li className="flex">
+                <AddCardLink to={`/institutions/${id}/agents/new`} label="Neue Ansprechperson" className="min-h-24 w-full" />
+              </li>
+            )}
           </ul>
         ) : (
           <p>Keine Ansprechpersonen eingetragen.</p>

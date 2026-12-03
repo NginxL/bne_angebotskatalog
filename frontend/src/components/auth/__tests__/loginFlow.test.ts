@@ -17,7 +17,7 @@ const pending = () => JSON.parse(sessionStorage.getItem('bne.login') ?? 'null');
 
 describe('startLogin', () => {
   test('builds the authorize URL with state and S256 challenge', async () => {
-    const url = new URL(await startLogin(authConfig(), '/angebote'));
+    const url = new URL(await startLogin(authConfig(), '/offers'));
 
     expect(`${url.origin}${url.pathname}`).toBe('https://auth.example.org/application/o/authorize/');
     const params = Object.fromEntries(url.searchParams);
@@ -30,7 +30,7 @@ describe('startLogin', () => {
       code_challenge: await codeChallenge(pending().verifier),
       code_challenge_method: 'S256',
     });
-    expect(pending().returnTo).toBe('/angebote');
+    expect(pending().returnTo).toBe('/offers');
   });
 
   test('a fresh state and verifier per login', async () => {

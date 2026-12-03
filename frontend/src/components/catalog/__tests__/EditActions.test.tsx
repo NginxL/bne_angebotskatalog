@@ -8,8 +8,8 @@ test('renders nothing without actions', () => {
 });
 
 test('an edit link alone', () => {
-  renderWithProviders(<EditActions editTo={`/angebote/${uuid(1)}/bearbeiten`} />);
-  expect(screen.getByRole('link', { name: 'Bearbeiten' })).toHaveAttribute('href', `/angebote/${uuid(1)}/bearbeiten`);
+  renderWithProviders(<EditActions editTo={`/offers/${uuid(1)}/edit`} />);
+  expect(screen.getByRole('link', { name: 'Bearbeiten' })).toHaveAttribute('href', `/offers/${uuid(1)}/edit`);
 });
 
 test('other actions alone', () => {

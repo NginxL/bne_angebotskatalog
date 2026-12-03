@@ -12,10 +12,10 @@ jest.mock('../../api/offers');
 const getInstitutionsMock = jest.mocked(getInstitutions);
 const getOffersMock = jest.mocked(getOffers);
 
-const renderPage = (route = '/institutionen') =>
+const renderPage = (route = '/institutions') =>
   renderWithProviders(
     <Routes>
-      <Route path="/institutionen" element={<InstitutionsPage />} />
+      <Route path="/institutions" element={<InstitutionsPage />} />
     </Routes>,
     { route },
   );
@@ -48,7 +48,7 @@ test('links back to the search', async () => {
 });
 
 test('an old type parameter in the URL is ignored', async () => {
-  renderPage('/institutionen?typ=verein');
+  renderPage('/institutions?typ=verein');
 
   expect(await screen.findByRole('heading', { level: 3, name: 'Zoo' })).toBeInTheDocument();
   expect(screen.getByRole('heading', { level: 3, name: 'Gartenverein' })).toBeInTheDocument();

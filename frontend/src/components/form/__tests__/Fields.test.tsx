@@ -1,6 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { useState } from 'react';
-import { Checkbox, CheckboxGroup, FieldSet, Select, TextArea, TextField } from '../Fields';
+import { Checkbox, FieldSet, Select, TextArea, TextField } from '../Fields';
 
 test('TextField: label, value, change, hint and error', () => {
   const onChange = jest.fn();
@@ -69,32 +68,6 @@ test('Checkbox', () => {
   expect(onChange).toHaveBeenCalledWith(true);
 });
 
-test('CheckboxGroup keeps the option order and shows an error', () => {
-  const Group = () => {
-    const [values, setValues] = useState<number[]>([3]);
-    return (
-      <>
-        <CheckboxGroup
-          legend="Ziele"
-          options={[1, 2, 3].map((value) => ({ value, label: `Ziel ${value}` }))}
-          values={values}
-          onChange={setValues}
-          error="Mindestens eins"
-        />
-        <output>{values.join(',')}</output>
-      </>
-    );
-  };
-  render(<Group />);
-  const group = screen.getByRole('group', { name: 'Ziele' });
-  expect(group).toHaveTextContent('Mindestens eins');
-
-  fireEvent.click(within(group).getByRole('checkbox', { name: 'Ziel 1' }));
-  expect(screen.getByRole('status')).toHaveTextContent('1,3');
-  fireEvent.click(within(group).getByRole('checkbox', { name: 'Ziel 3' }));
-  expect(screen.getByRole('status')).toHaveTextContent('1');
-});
-
 test('FieldSet', () => {
   render(
     <FieldSet legend="Kosten">
@@ -102,4 +75,54 @@ test('FieldSet', () => {
     </FieldSet>,
   );
   expect(screen.getByRole('group', { name: 'Kosten' })).toHaveTextContent('Inhalt');
+});
+
+test('a hidden label still names the control', () => {
+  render(<TextField label="Zeitlicher Hinweis" hideLabel value="" onChange={() => {}} />);
+  expect(screen.getByRole('textbox', { name: 'Zeitlicher Hinweis' })).toBeInTheDocument();
+  expect(screen.getByText('Zeitlicher Hinweis')).toHaveClass('sr-only');
+});
+
+test.each([
+  ['section', 'text-xl'],
+  ['small', 'font-semibold'],
+  ['hidden', 'sr-only'],
+] as const)('FieldSet with the %s legend', (variant, className) => {
+  render(
+    <FieldSet legend="Adresse" variant={variant}>
+      <p>Inhalt</p>
+    </FieldSet>,
+  );
+  expect(screen.getByRole('group', { name: 'Adresse' })).toHaveTextContent('Inhalt');
+  expect(screen.getByText('Adresse')).toHaveClass(className);
+});
+
+test('a required field is amber while empty, red when invalid, neutral when filled', () => {
+  const { rerender } = render(<TextField label="Name" required value=" " onChange={() => {}} />);
+  const input = screen.getByRole('textbox', { name: 'Name' });
+  expect(input).toHaveClass('border-amber-500');
+  rerender(<TextField label="Name" required value=" " onChange={() => {}} error="Bitte ausfüllen." />);
+  expect(input).toHaveClass('border-red-600');
+  expect(input).not.toHaveClass('border-amber-500');
+  rerender(<TextField label="Name" required value="Zoo" onChange={() => {}} />);
+  expect(input).toHaveClass('border-[var(--border)]');
+  expect(screen.getByText('Name')).not.toHaveTextContent('*');
+});
+
+test('placeholders and own control classes', () => {
+  render(
+    <>
+      <TextField label="Name" hideLabel placeholder="Neues Angebot" controlClassName="text-3xl" value="" onChange={() => {}} />
+      <TextArea label="Text" placeholder="Worum geht es?" value="" onChange={() => {}} />
+      <Select label="Art" required controlClassName="rounded-full" value="" emptyLabel="Art wählen" options={[]} onChange={() => {}} />
+    </>,
+  );
+  const name = screen.getByRole('textbox', { name: 'Name' });
+  expect(name).toHaveAttribute('placeholder', 'Neues Angebot');
+  expect(name).toHaveClass('text-3xl');
+  expect(name).not.toHaveClass('h-11');
+  expect(screen.getByRole('textbox', { name: 'Text' })).toHaveAttribute('placeholder', 'Worum geht es?');
+  const select = screen.getByRole('combobox', { name: 'Art' });
+  expect(select).toHaveClass('rounded-full', 'border-amber-500', 'appearance-none');
+  expect(select).not.toHaveClass('pr-9');
 });

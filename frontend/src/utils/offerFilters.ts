@@ -1,4 +1,4 @@
-// Filters of the search results, kept in the URL next to `?suche=`.
+// Filters of the search results, kept in the URL next to `?search=`.
 import { parseAmount } from '../components/form/values';
 import {
   LOCATION_LABELS,
@@ -14,10 +14,10 @@ import { routeId } from './routeId';
 /** URL parameter of each filter. */
 export const FILTER_PARAMS = {
   institution: 'institution',
-  type: 'art',
-  location: 'ort',
-  priceFrom: 'preis_von',
-  priceTo: 'preis_bis',
+  type: 'type',
+  location: 'location',
+  priceFrom: 'price_from',
+  priceTo: 'price_to',
 } as const;
 
 export type FilterKey = keyof typeof FILTER_PARAMS;

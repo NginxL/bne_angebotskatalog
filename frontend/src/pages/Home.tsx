@@ -12,7 +12,7 @@ import { fetchInstitutions } from '../store/slices/institutionsSlice';
 import { fetchOffers } from '../store/slices/offersSlice';
 
 // URL parameter, so results survive reloads and the back button
-const QUERY_PARAM = 'suche';
+const QUERY_PARAM = 'search';
 
 /** The search; without a query only the search field and "Stöbern". */
 const Home = () => {
@@ -38,7 +38,7 @@ const Home = () => {
         <div className="mx-auto mt-[12vh] flex max-w-2xl flex-col items-center gap-6">
           {form}
           <Link
-            to="/institutionen"
+            to="/institutions"
             className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] px-6 py-2 hover:border-[var(--accent)]"
           >
             <IconBuildingCommunity size={18} aria-hidden="true" />

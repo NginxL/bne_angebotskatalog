@@ -27,23 +27,23 @@ const ALL = [free, cheap, dear];
 const ids = (values: Partial<FilterValues>) => filterOffers(ALL, { ...NONE, ...values }).map((o) => o.id);
 
 test('reads the filters from the URL', () => {
-  expect(readFilterValues(new URLSearchParams(`suche=x&institution=${uuid(2)}&art=kino&ort=online&preis_von=1&preis_bis=5`))).toEqual({
+  expect(readFilterValues(new URLSearchParams(`search=x&institution=${uuid(2)}&type=kino&location=online&price_from=1&price_to=5`))).toEqual({
     institution: uuid(2),
     type: 'kino',
     location: 'online',
     priceFrom: '1',
     priceTo: '5',
   });
-  expect(readFilterValues(new URLSearchParams('suche=x'))).toEqual(NONE);
+  expect(readFilterValues(new URLSearchParams('search=x'))).toEqual(NONE);
 });
 
 test('sets and removes filters, keeping the query', () => {
-  const params = new URLSearchParams('suche=Zoo');
+  const params = new URLSearchParams('search=Zoo');
   const set = withFilter(params, 'type', 'kino');
-  expect(set.toString()).toBe('suche=Zoo&art=kino');
-  expect(params.toString()).toBe('suche=Zoo');
-  expect(withFilter(set, 'type', '').toString()).toBe('suche=Zoo');
-  expect(withoutFilters(new URLSearchParams('suche=Zoo&ort=online&preis_bis=3')).toString()).toBe('suche=Zoo');
+  expect(set.toString()).toBe('search=Zoo&type=kino');
+  expect(params.toString()).toBe('search=Zoo');
+  expect(withFilter(set, 'type', '').toString()).toBe('search=Zoo');
+  expect(withoutFilters(new URLSearchParams('search=Zoo&location=online&price_to=3')).toString()).toBe('search=Zoo');
 });
 
 test('hasFilters', () => {

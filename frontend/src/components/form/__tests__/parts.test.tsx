@@ -147,13 +147,16 @@ test('DeleteButton: cancelling after a failure starts over without the error', a
 
 describe('ImageUpload', () => {
   const png = (size = 10) => new File([new Uint8Array(size)], 'bild.png', { type: 'image/png' });
-  const pick = (file: File) => fireEvent.change(screen.getByLabelText(/Bild wählen/), { target: { files: [file] } });
+  const pick = (file: File) =>
+    fireEvent.change(screen.getByLabelText(/^(Logo|Foto) (hochladen|ändern)$/), { target: { files: [file] } });
 
   test('without an image: a placeholder and no remove button', () => {
     render(<ImageUpload label="Logo" imageUrl={null} onUpload={jest.fn()} onRemove={jest.fn()} />);
     expect(screen.getByRole('img', { name: 'Logo: kein Bild' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Bild wählen')).toHaveAttribute('accept', 'image/png,image/jpeg,image/webp');
-    expect(screen.queryByRole('button', { name: 'Bild entfernen' })).not.toBeInTheDocument();
+    const input = screen.getByLabelText('Logo hochladen');
+    expect(input).toHaveAttribute('accept', 'image/png,image/jpeg,image/webp');
+    expect(input).toHaveAccessibleDescription('PNG, JPEG oder WebP, höchstens 5 MB.');
+    expect(screen.queryByRole('button', { name: 'Logo entfernen' })).not.toBeInTheDocument();
   });
 
   test('uploads a valid file and is busy meanwhile', async () => {
@@ -167,7 +170,8 @@ describe('ImageUpload', () => {
 
     expect(onUpload).toHaveBeenCalledWith(file);
     expect(screen.getByRole('status')).toHaveTextContent('Wird gespeichert');
-    expect(screen.getByLabelText('Anderes Bild wählen')).toBeDisabled();
+    expect(screen.getByLabelText('Foto ändern')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Foto entfernen' })).toBeDisabled();
     await act(async () => finish());
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
@@ -186,7 +190,7 @@ describe('ImageUpload', () => {
   test('a cancelled file dialog does nothing', () => {
     const onUpload = jest.fn();
     render(<ImageUpload label="Logo" imageUrl={null} onUpload={onUpload} onRemove={jest.fn()} />);
-    fireEvent.change(screen.getByLabelText('Bild wählen'), { target: { files: [] } });
+    fireEvent.change(screen.getByLabelText('Logo hochladen'), { target: { files: [] } });
     expect(onUpload).not.toHaveBeenCalled();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
@@ -198,11 +202,17 @@ describe('ImageUpload', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Nur PNG-, JPEG- und WebP-Bilder sind erlaubt.');
   });
 
+  test('shows the fallback it gets', () => {
+    render(<ImageUpload label="Logo" imageUrl={null} fallback="F" onUpload={jest.fn()} onRemove={jest.fn()} />);
+    expect(screen.getByRole('img', { name: 'Logo: kein Bild' })).toHaveTextContent('F');
+  });
+
   test('removes the image', async () => {
     const onRemove = jest.fn().mockResolvedValue(undefined);
     render(<ImageUpload label="Logo" imageUrl="/public/a.png" onUpload={jest.fn()} onRemove={onRemove} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Bild entfernen' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Bild entfernen' })).toBeEnabled());
+    expect(screen.getByLabelText('Logo ändern')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Logo entfernen' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Logo entfernen' })).toBeEnabled());
     expect(onRemove).toHaveBeenCalledTimes(1);
   });
 });

@@ -21,7 +21,7 @@ const Buttons = () => {
   );
 };
 
-const renderProvider = (preloaded = {}, route = '/angebote') => {
+const renderProvider = (preloaded = {}, route = '/offers') => {
   const store = makeStore({ auth: { config: null, session: null, ...preloaded } });
   render(
     <Provider store={store}>
@@ -67,7 +67,7 @@ test('login redirects to Authentik and remembers the current path', async () => 
 
   await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
   expect(assign.mock.calls[0][0]).toMatch(/^https:\/\/auth\.example\.org\/application\/o\/authorize\/\?/);
-  expect(JSON.parse(sessionStorage.getItem('bne.login')!).returnTo).toBe('/angebote');
+  expect(JSON.parse(sessionStorage.getItem('bne.login')!).returnTo).toBe('/offers');
 });
 
 test('login does nothing before the config is loaded', async () => {

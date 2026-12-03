@@ -59,21 +59,31 @@ Errors are thrown as `ApiError` with `status` and the backend's `detail` (a stri
 
 ## Pages
 
+URLs are English; the texts on the pages are German.
+
 | Route                  | Page              | Loads                                                          |
 |------------------------|-------------------|----------------------------------------------------------------|
-| `/`                    | `Home`            | the search and "Stöbern"; `?suche=` shows the offers `POST /api/search/` ranks, with filters (`institution`, `art`, `ort`, `preis_von`, `preis_bis`, `utils/offerFilters.ts`) |
-| `/institutionen`       | `InstitutionsPage`| all institutions and offers (Redux), `?typ=` filters by type   |
-| `/institutionen/:id`   | `InstitutionPage` | the institution, its offers and agents                         |
-| `/angebote/:id`        | `OfferPage`       | the offer, its institution and contact agent                   |
-| `/verwaltung`          | `ManagementPage`  | redaktion: all institutions; agent: own institution and offers |
-| `/institutionen/neu`, `/institutionen/:id/bearbeiten` | `InstitutionFormPage` | institution form (create: redaktion) |
-| `/institutionen/:id/angebote/neu`, `/angebote/:id/bearbeiten` | `OfferFormPage` | offer form          |
-| `/institutionen/:id/agenten/neu`, `/agenten/:id/bearbeiten`, `/profil` | `AgentFormPage` | agent form (create: redaktion) |
+| `/`                    | `Home`            | the search and "Stöbern"; `?search=` shows the offers `POST /api/search/` ranks, with filters (`institution`, `type`, `location`, `price_from`, `price_to`, `utils/offerFilters.ts`) |
+| `/institutions`        | `InstitutionsPage`| all institutions and offers (Redux)                            |
+| `/institutions/:id`    | `InstitutionPage` | the institution, its offers and agents                         |
+| `/offers/:id`          | `OfferPage`       | the offer, its institution and contact agent                   |
+| `/settings/:tab`       | `SettingsPage`    | redaktion: tabs `institutions`, `offers`, `agents` (lists with edit links, `components/settings/`); agent: only `profile` (agent form, no tabs), they edit their institution and offers from its page. `/settings` and unknown tabs open the first one |
+| `/institutions/new`, `/institutions/:id/edit` | `InstitutionFormPage` | institution form (create: redaktion) |
+| `/institutions/:id/offers/new`, `/offers/:id/edit` | `OfferFormPage` | offer form                  |
+| `/institutions/:id/agents/new`, `/agents/:id/edit` | `AgentFormPage` | agent form (create: redaktion) |
 
 Agents are loaded with the session token when there is one, so editors of the institution also see phone numbers.
 Edit and delete controls show only to users who may use them (`utils/permissions.ts`); the backend checks again.
 The form pages sit behind `RequireAuth`, which starts the login and returns to the page afterwards. Forms are
-built from `components/form/`; a new row opens its edit form, where images can be uploaded.
+built from `components/form/` and laid out like the detail page they edit (`InstitutionForm`, `OfferForm`,
+`AgentForm` like the agent card): placeholders instead of visible labels (the labels stay for screen readers),
+required fields have an amber border while empty, images change through a pencil overlay and a bin
+(`ImageUpload`), places, target groups and goals through chips or SDG tiles with a "+" list (`ChoicePicker`).
+Save, cancel and delete sit in a bar fixed at the bottom of the window (`FormFooter`). A new row opens its edit
+form, where images can be uploaded. On `/settings/profile` the agent form stays after saving
+(`savedTo`) and confirms it. Detail pages put "Bearbeiten" on the line of the back link (`PageTopBar`); new offers
+and agents are dashed cards after the existing ones (`AddCardLink`). Header: agents get icon links to their profile
+and institution, everyone else "Verwaltung".
 
 ## Login
 

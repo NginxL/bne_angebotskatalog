@@ -1,9 +1,9 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
 import OfferPage from '../OfferPage';
 import { getAgent } from '../../api/agents';
 import { getInstitution } from '../../api/institutions';
-import { deleteOffer, getOffer } from '../../api/offers';
+import { getOffer } from '../../api/offers';
 import { ApiError } from '../../api/request';
 import type { Me } from '../../api/auth';
 import { agent, institution, me, offer, renderWithProviders, session, uuid } from '../../test/utils';
@@ -15,7 +15,6 @@ jest.mock('../../api/offers');
 const getOfferMock = jest.mocked(getOffer);
 const getInstitutionMock = jest.mocked(getInstitution);
 const getAgentMock = jest.mocked(getAgent);
-const deleteOfferMock = jest.mocked(deleteOffer);
 
 const FULL_OFFER = offer({
   id: uuid(4),
@@ -41,11 +40,11 @@ const FULL_OFFER = offer({
   link: { id: uuid(2), link_type: 'website', value: 'https://zoo.example.org/fuehrung' },
 });
 
-const renderPage = (route = `/angebote/${uuid(4)}`, user?: Me) =>
+const renderPage = (route = `/offers/${uuid(4)}`, user?: Me) =>
   renderWithProviders(
     <Routes>
-      <Route path="/angebote/:id" element={<OfferPage />} />
-      <Route path="/institutionen/:id" element={<p>Institutionsseite</p>} />
+      <Route path="/offers/:id" element={<OfferPage />} />
+      <Route path="/institutions/:id" element={<p>Institutionsseite</p>} />
     </Routes>,
     { route, preloadedState: { auth: { config: null, session: user ? session({ user }) : null } } },
   );
@@ -86,7 +85,7 @@ test('shows everything about the offer', async () => {
   const sdgs = screen.getByRole('list', { name: 'Nachhaltigkeitsziele' });
   expect(within(sdgs).getAllByRole('img')[0]).toHaveAccessibleName('SDG 4: Hochwertige Bildung');
 
-  expect(await screen.findByRole('link', { name: 'Zu Zoo' })).toHaveAttribute('href', `/institutionen/${uuid(1)}`);
+  expect(await screen.findByRole('link', { name: 'Zu Zoo' })).toHaveAttribute('href', `/institutions/${uuid(1)}`);
   expect(screen.queryByText(/ein Angebot von/)).not.toBeInTheDocument();
   expect(screen.getByText('Zoo').previousElementSibling).toHaveAttribute('src', '/public/zoo.png');
   const contact = await screen.findByRole('region', { name: 'Ansprechperson' });
@@ -114,12 +113,12 @@ test('leaves out what the offer does not have', async () => {
 });
 
 test('a logged-in user loads the contact with their token', async () => {
-  renderPage(`/angebote/${uuid(4)}`, me());
+  renderPage(`/offers/${uuid(4)}`, me());
   await screen.findByRole('region', { name: 'Ansprechperson' });
   expect(getAgentMock).toHaveBeenCalledWith(uuid(1), 'access-token');
 });
 
-test.each(['/angebote/x', '/angebote/-3'])('%s is not found without a request', (route) => {
+test.each(['/offers/x', '/offers/-3'])('%s is not found without a request', (route) => {
   renderPage(route);
   expect(screen.getByText('Dieses Angebot gibt es nicht.')).toBeInTheDocument();
   expect(getOfferMock).not.toHaveBeenCalled();
@@ -127,7 +126,7 @@ test.each(['/angebote/x', '/angebote/-3'])('%s is not found without a request', 
 
 test('an unknown id is not found', async () => {
   getOfferMock.mockRejectedValue(new ApiError(404, 'Not Found', 'Offer not found'));
-  renderPage(`/angebote/${uuid(99)}`);
+  renderPage(`/offers/${uuid(99)}`);
   expect(await screen.findByText('Dieses Angebot gibt es nicht.')).toBeInTheDocument();
 });
 
@@ -148,7 +147,7 @@ describe('edit controls', () => {
     ['anonymous', undefined],
     ['an agent of another institution', me({ agent_id: uuid(9), institution_id: uuid(2) })],
   ])('%s sees none', async (_name, user) => {
-    renderPage(`/angebote/${uuid(4)}`, user);
+    renderPage(`/offers/${uuid(4)}`, user);
     await waitForPage();
     expect(screen.queryByRole('link', { name: 'Bearbeiten' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Angebot löschen' })).not.toBeInTheDocument();
@@ -157,30 +156,13 @@ describe('edit controls', () => {
   test.each([
     ['an agent of the institution', me()],
     ['the redaktion', me({ is_redaktion: true, agent_id: null, institution_id: null })],
-  ])('%s may edit and delete', async (_name, user) => {
-    deleteOfferMock.mockResolvedValue(undefined);
-    renderPage(`/angebote/${uuid(4)}`, user);
+  ])('%s may edit, next to the back link, but not delete here', async (_name, user) => {
+    renderPage(`/offers/${uuid(4)}`, user);
     await waitForPage();
-    expect(screen.getByRole('link', { name: 'Bearbeiten' })).toHaveAttribute('href', `/angebote/${uuid(4)}/bearbeiten`);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Angebot löschen' }));
-    const dialog = screen.getByRole('alertdialog', { name: '„Führung Artenschutz“ löschen?' });
-    expect(dialog).toHaveTextContent('Das lässt sich nicht rückgängig machen.');
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Angebot löschen' }));
-
-    expect(await screen.findByText('Institutionsseite')).toBeInTheDocument();
-    expect(deleteOfferMock).toHaveBeenCalledWith(uuid(4), 'access-token');
-  });
-
-  test('a failed delete is shown', async () => {
-    deleteOfferMock.mockRejectedValue(new ApiError(500, 'Error', 'Internal server error'));
-    renderPage(`/angebote/${uuid(4)}`, me());
-    await waitForPage();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Angebot löschen' }));
-    const dialog = screen.getByRole('alertdialog');
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Angebot löschen' }));
-
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Der Server hat einen Fehler gemeldet.');
+    const edit = screen.getByRole('link', { name: 'Bearbeiten' });
+    expect(edit).toHaveAttribute('href', `/offers/${uuid(4)}/edit`);
+    // On one line with the back link
+    expect(edit.closest('div.justify-between')).toContainElement(screen.getByRole('link', { name: /^Zu / }));
+    expect(screen.queryByRole('button', { name: 'Angebot löschen' })).not.toBeInTheDocument();
   });
 });

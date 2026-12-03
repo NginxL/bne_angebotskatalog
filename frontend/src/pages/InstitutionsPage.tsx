@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { BackLink } from '../components/catalog/BackLink';
+import { PageTopBar } from '../components/catalog/PageTopBar';
 import { InstitutionGrid } from '../components/catalog/InstitutionGrid';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Page } from '../components/layout/Page';
@@ -9,7 +9,7 @@ import { institutionsSelector, offersSelector } from '../store';
 import { fetchInstitutions } from '../store/slices/institutionsSlice';
 import { fetchOffers } from '../store/slices/offersSlice';
 
-/** `/institutionen` ("Stöbern"): all institutions. */
+/** `/institutions` ("Stöbern"): all institutions. */
 const InstitutionsPage = () => {
   const dispatch = useAppDispatch();
   const institutions = useAppSelector(institutionsSelector);
@@ -26,7 +26,7 @@ const InstitutionsPage = () => {
 
   return (
     <Page title="Institutionen – BNE Angebotskatalog">
-      <BackLink to="/">Zur Suche</BackLink>
+      <PageTopBar backTo="/" backLabel="Zur Suche" />
       {loading ? (
         <Loading />
       ) : error ? (

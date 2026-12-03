@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { AgentCreatePage, AgentEditPage, ProfilePage } from '../AgentFormPage';
+import { AgentCreatePage, AgentEditPage } from '../AgentFormPage';
 import { getAuthConfig } from '../../api/auth';
 import { createAgent, deleteAgent, deleteAgentImage, getAgent, updateAgent, uploadAgentImage } from '../../api/agents';
 import { getInstitutions } from '../../api/institutions';
@@ -13,9 +13,8 @@ jest.mock('../../api/institutions');
 const REDAKTION = me({ is_redaktion: true, agent_id: null, institution_id: null });
 const SELF = me({ agent_id: uuid(1), institution_id: uuid(1) });
 const ROUTES = {
-  '/institutionen/:id/agenten/neu': <AgentCreatePage />,
-  '/agenten/:id/bearbeiten': <AgentEditPage />,
-  '/profil': <ProfilePage />,
+  '/institutions/:id/agents/new': <AgentCreatePage />,
+  '/agents/:id/edit': <AgentEditPage />,
 };
 
 beforeEach(() => {
@@ -42,7 +41,7 @@ const open = async (route: string, user = REDAKTION) => {
 describe('create', () => {
   test('the redaktion creates an agent of the institution and lands on its edit form', async () => {
     jest.mocked(createAgent).mockResolvedValue(agent({ id: uuid(8) }));
-    await open(`/institutionen/${uuid(1)}/agenten/neu`);
+    await open(`/institutions/${uuid(1)}/agents/new`);
     expect(await screen.findByRole('heading', { level: 1, name: 'Neue Ansprechperson' })).toBeInTheDocument();
     const select = screen.getByRole('combobox', { name: 'Institution' });
     expect(select).toHaveValue(uuid(1));
@@ -57,7 +56,7 @@ describe('create', () => {
     fireEvent.change(select, { target: { value: uuid(2) } });
     fireEvent.click(screen.getByRole('button', { name: 'Anlegen' }));
 
-    await waitFor(() => expect(currentLocation()).toBe(`/agenten/${uuid(8)}/bearbeiten (created)`));
+    await waitFor(() => expect(currentLocation()).toBe(`/agents/${uuid(8)}/edit (created)`));
     expect(createAgent).toHaveBeenCalledWith(
       {
         first_name: 'Clara',
@@ -73,7 +72,7 @@ describe('create', () => {
   });
 
   test('checks names, email and link', async () => {
-    await open(`/institutionen/${uuid(1)}/agenten/neu`);
+    await open(`/institutions/${uuid(1)}/agents/new`);
     await screen.findByRole('heading', { level: 1, name: 'Neue Ansprechperson' });
     type('E-Mail-Adresse', 'anna@example');
     type('Adresse', 'ftp://x');
@@ -88,7 +87,7 @@ describe('create', () => {
 
   test('a taken email is explained', async () => {
     jest.mocked(createAgent).mockRejectedValue(new ApiError(409, 'Conflict', 'Email already used by another agent'));
-    await open(`/institutionen/${uuid(1)}/agenten/neu`);
+    await open(`/institutions/${uuid(1)}/agents/new`);
     await screen.findByRole('heading', { level: 1, name: 'Neue Ansprechperson' });
     type('Vorname', 'Clara');
     type('Nachname', 'Neu');
@@ -98,17 +97,17 @@ describe('create', () => {
   });
 
   test('agents may not create agents', async () => {
-    await open(`/institutionen/${uuid(1)}/agenten/neu`, SELF);
+    await open(`/institutions/${uuid(1)}/agents/new`, SELF);
     expect(screen.getByRole('heading', { name: 'Keine Berechtigung' })).toBeInTheDocument();
   });
 
   test('an unknown institution is not found', async () => {
-    await open(`/institutionen/${uuid(5)}/agenten/neu`);
+    await open(`/institutions/${uuid(5)}/agents/new`);
     expect(await screen.findByText('Diese Institution gibt es nicht.')).toBeInTheDocument();
   });
 
   test('an invalid institution id is not found', async () => {
-    await open('/institutionen/neu/agenten/neu');
+    await open('/institutions/new/agents/new');
     expect(screen.getByText('Diese Institution gibt es nicht.')).toBeInTheDocument();
   });
 });
@@ -116,7 +115,7 @@ describe('create', () => {
 describe('edit', () => {
   test('an agent edits their own profile but not email and institution, and does not send them', async () => {
     jest.mocked(updateAgent).mockResolvedValue(agent());
-    await open('/profil', SELF);
+    await open(`/agents/${uuid(1)}/edit`, SELF);
     expect(await screen.findByRole('heading', { level: 1, name: 'Mein Profil' })).toBeInTheDocument();
     expect(getAgent).toHaveBeenCalledWith(uuid(1), 'access-token');
     expect(field('E-Mail-Adresse')).toHaveAttribute('readonly');
@@ -128,7 +127,7 @@ describe('edit', () => {
     type('Telefon', '');
     fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
 
-    await waitFor(() => expect(currentLocation()).toBe(`/institutionen/${uuid(1)}`));
+    await waitFor(() => expect(currentLocation()).toBe(`/institutions/${uuid(1)}`));
     expect(updateAgent).toHaveBeenCalledWith(
       uuid(1),
       {
@@ -144,13 +143,13 @@ describe('edit', () => {
   test('the agent uploads and removes their photo', async () => {
     jest.mocked(uploadAgentImage).mockResolvedValue(agent({ image_url: '/public/ich.png' }));
     jest.mocked(deleteAgentImage).mockResolvedValue(undefined);
-    await open(`/agenten/${uuid(1)}/bearbeiten`, SELF);
+    await open(`/agents/${uuid(1)}/edit`, SELF);
     await screen.findByRole('heading', { level: 1, name: 'Mein Profil' });
 
     const file = new File(['png'], 'ich.png', { type: 'image/png' });
-    fireEvent.change(screen.getByLabelText('Bild wählen'), { target: { files: [file] } });
+    fireEvent.change(screen.getByLabelText('Foto hochladen'), { target: { files: [file] } });
     expect(await screen.findByRole('img', { name: 'Foto: aktuelles Bild' })).toHaveAttribute('src', '/public/ich.png');
-    fireEvent.click(screen.getByRole('button', { name: 'Bild entfernen' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Foto entfernen' }));
     expect(await screen.findByRole('img', { name: 'Foto: kein Bild' })).toBeInTheDocument();
     expect(deleteAgentImage).toHaveBeenCalledWith(uuid(1), 'access-token');
   });
@@ -158,7 +157,7 @@ describe('edit', () => {
   test('the redaktion moves an agent and may delete them', async () => {
     jest.mocked(updateAgent).mockResolvedValue(agent({ institution_id: uuid(2) }));
     jest.mocked(deleteAgent).mockResolvedValue(undefined);
-    await open(`/agenten/${uuid(1)}/bearbeiten`);
+    await open(`/agents/${uuid(1)}/edit`);
     expect(await screen.findByRole('heading', { level: 1, name: 'Ansprechperson bearbeiten' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Ansprechperson löschen' }));
@@ -169,19 +168,19 @@ describe('edit', () => {
 
     fireEvent.change(screen.getByRole('combobox', { name: 'Institution' }), { target: { value: uuid(2) } });
     fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
-    await waitFor(() => expect(currentLocation()).toBe(`/institutionen/${uuid(2)}`));
+    await waitFor(() => expect(currentLocation()).toBe(`/institutions/${uuid(2)}`));
     expect(jest.mocked(updateAgent).mock.calls[0][1]).toMatchObject({ email: 'anna@example.org', institution_id: uuid(2) });
   });
 
   test('the redaktion deletes an agent', async () => {
     jest.mocked(deleteAgent).mockResolvedValue(undefined);
-    await open(`/agenten/${uuid(1)}/bearbeiten`);
+    await open(`/agents/${uuid(1)}/edit`);
     await screen.findByRole('heading', { level: 1, name: 'Ansprechperson bearbeiten' });
 
     fireEvent.click(screen.getByRole('button', { name: 'Ansprechperson löschen' }));
     fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Ansprechperson löschen' }));
 
-    await waitFor(() => expect(currentLocation()).toBe(`/institutionen/${uuid(1)}`));
+    await waitFor(() => expect(currentLocation()).toBe(`/institutions/${uuid(1)}`));
     expect(deleteAgent).toHaveBeenCalledWith(uuid(1), 'access-token');
   });
 
@@ -189,30 +188,25 @@ describe('edit', () => {
     const { phone, ...publicAgent } = agent();
     expect(phone).not.toBeNull();
     jest.mocked(getAgent).mockResolvedValue(publicAgent);
-    await open(`/agenten/${uuid(1)}/bearbeiten`);
+    await open(`/agents/${uuid(1)}/edit`);
     await screen.findByRole('heading', { level: 1, name: 'Ansprechperson bearbeiten' });
     expect(field('Telefon')).toHaveValue('');
   });
 
   test('a colleague may not edit another agent', async () => {
-    await open(`/agenten/${uuid(2)}/bearbeiten`, SELF);
+    await open(`/agents/${uuid(2)}/edit`, SELF);
     expect(screen.getByRole('heading', { name: 'Keine Berechtigung' })).toBeInTheDocument();
     expect(getAgent).not.toHaveBeenCalled();
   });
 
   test('an unknown agent is not found', async () => {
     jest.mocked(getAgent).mockRejectedValue(new ApiError(404, 'Not Found', 'Agent not found'));
-    await open(`/agenten/${uuid(7)}/bearbeiten`);
+    await open(`/agents/${uuid(7)}/edit`);
     expect(await screen.findByText('Diese Ansprechperson gibt es nicht.')).toBeInTheDocument();
   });
 
   test('an invalid agent id is not found', async () => {
-    await open('/agenten/x/bearbeiten');
+    await open('/agents/x/edit');
     expect(screen.getByText('Diese Ansprechperson gibt es nicht.')).toBeInTheDocument();
-  });
-
-  test('a profile needs an agent row', async () => {
-    await open('/profil', me({ agent_id: null, institution_id: null }));
-    expect(screen.getByText(/Ihr Konto ist keiner Ansprechperson zugeordnet/)).toBeInTheDocument();
   });
 });

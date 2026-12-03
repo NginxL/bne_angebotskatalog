@@ -94,7 +94,7 @@ describe('InstitutionCard', () => {
       </InstitutionCard>,
     );
     expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('Umweltverein');
-    expect(screen.getByRole('link', { name: 'Umweltverein' })).toHaveAttribute('href', `/institutionen/${uuid(7)}`);
+    expect(screen.getByRole('link', { name: 'Umweltverein' })).toHaveAttribute('href', `/institutions/${uuid(7)}`);
     expect(screen.getByText('Städtisches Unternehmen')).toBeInTheDocument();
     expect(screen.getByText('Ein Verein')).toBeInTheDocument();
     expect(screen.getByText('Extra')).toBeInTheDocument();
@@ -113,7 +113,7 @@ describe('OfferCard', () => {
   test('links to the offer and shows type, duration and cost', () => {
     renderWithProviders(<OfferCard offer={offer({ id: uuid(3), image_url: '/public/o.png' })} headingLevel="h4" />);
     expect(screen.getByRole('heading', { level: 4 })).toHaveTextContent('Kompost-Workshop');
-    expect(screen.getByRole('link', { name: 'Kompost-Workshop' })).toHaveAttribute('href', `/angebote/${uuid(3)}`);
+    expect(screen.getByRole('link', { name: 'Kompost-Workshop' })).toHaveAttribute('href', `/offers/${uuid(3)}`);
     expect(screen.getByText('Workshop')).toBeInTheDocument();
     expect(screen.getByText('1 Stunde 30 Minuten')).toBeInTheDocument();
     expect(screen.getByText('Kostenlos')).toBeInTheDocument();

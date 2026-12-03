@@ -16,7 +16,7 @@ const renderCallback = () =>
   renderWithProviders(
     <Routes>
       <Route path="/callback" element={<Callback />} />
-      <Route path="/angebote" element={<p>angebote</p>} />
+      <Route path="/offers" element={<p>angebote</p>} />
     </Routes>,
     { route: '/callback?code=c&state=s' },
   );
@@ -25,7 +25,7 @@ beforeEach(() => jest.resetAllMocks());
 
 test('logs in and returns to the remembered page', async () => {
   const current = session();
-  completeLoginMock.mockResolvedValue({ session: current, returnTo: '/angebote' });
+  completeLoginMock.mockResolvedValue({ session: current, returnTo: '/offers' });
 
   const { store } = renderCallback();
 

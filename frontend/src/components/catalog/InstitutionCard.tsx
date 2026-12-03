@@ -23,7 +23,7 @@ export const InstitutionCard = ({ institution, headingLevel: Heading = 'h3', chi
       />
       <div className="min-w-0">
         <Heading className="text-lg font-semibold leading-snug text-[var(--text-h)]">
-          <Link to={`/institutionen/${institution.id}`} className="hover:underline">
+          <Link to={`/institutions/${institution.id}`} className="hover:underline">
             {institution.name}
           </Link>
         </Heading>

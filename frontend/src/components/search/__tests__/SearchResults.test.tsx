@@ -28,7 +28,7 @@ const ALL_HITS = {
   ],
 };
 
-const renderResults = (route = '/?suche=Ausflug', query = 'Ausflug') =>
+const renderResults = (route = '/?search=Ausflug', query = 'Ausflug') =>
   renderWithProviders(
     <>
       <SearchResults query={query} institutions={institutions} offers={offers} />
@@ -52,7 +52,7 @@ test('shows the offers in the backend order with institution and reason', async 
   const first = screen.getAllByRole('article')[0];
   expect(within(first).getByText('Gartenverein')).toBeInTheDocument();
   expect(within(first).getByText('Passende Begriffe: beet.')).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Führung' })).toHaveAttribute('href', `/angebote/${uuid(10)}`);
+  expect(screen.getByRole('link', { name: 'Führung' })).toHaveAttribute('href', `/offers/${uuid(10)}`);
   expect(screen.queryByRole('heading', { level: 2 })).not.toBeInTheDocument();
 });
 
@@ -74,7 +74,7 @@ test('filters live in the URL and narrow the offers', async () => {
   await screen.findAllByRole('article');
 
   fireEvent.change(filter('Institution'), { target: { value: uuid(1) } });
-  expect(currentLocation()).toBe(`/?suche=Ausflug&institution=${uuid(1)}`);
+  expect(currentLocation()).toBe(`/?search=Ausflug&institution=${uuid(1)}`);
   expect(names()).toEqual(['Führung', 'Infostand']);
 
   fireEvent.change(filter('Ort'), { target: { value: 'bei_uns' } });
@@ -87,16 +87,16 @@ test('filters live in the URL and narrow the offers', async () => {
 
   fireEvent.change(screen.getByRole('textbox', { name: 'Preis ab (€)' }), { target: { value: '5' } });
   expect(names()).toEqual(['Beete anlegen']);
-  expect(currentLocation()).toBe('/?suche=Ausflug&art=workshop&preis_von=5');
+  expect(currentLocation()).toBe('/?search=Ausflug&type=workshop&price_from=5');
 
   fireEvent.click(screen.getByRole('button', { name: 'Filter zurücksetzen' }));
-  expect(currentLocation()).toBe('/?suche=Ausflug');
+  expect(currentLocation()).toBe('/?search=Ausflug');
   expect(names()).toHaveLength(4);
 });
 
 test('starts with the filters from the URL and explains an empty result', async () => {
   searchMock.mockResolvedValue(ALL_HITS);
-  renderResults('/?suche=Ausflug&preis_bis=2&preis_von=5');
+  renderResults('/?search=Ausflug&price_to=2&price_from=5');
 
   expect(await screen.findByText(/Keine Angebote passen zu diesen Filtern\./)).toBeInTheDocument();
   expect(screen.getByRole('textbox', { name: 'Preis bis (€)' })).toHaveValue('2');
@@ -107,7 +107,7 @@ test('starts with the filters from the URL and explains an empty result', async 
 
 test('marks an invalid price and ignores it', async () => {
   searchMock.mockResolvedValue(ALL_HITS);
-  renderResults('/?suche=Ausflug&preis_bis=billig');
+  renderResults('/?search=Ausflug&price_to=billig');
 
   const input = await screen.findByRole('textbox', { name: 'Preis bis (€)' });
   expect(input).toHaveAccessibleDescription('Bitte einen Betrag angeben, z. B. 5 oder 3,50.');
@@ -135,10 +135,10 @@ test('skips hits for offers the list does not have', async () => {
 test('says so when nothing matches, with a link to all institutions', async () => {
   searchMock.mockResolvedValue({ results: [] });
 
-  renderResults('/?suche=Raumfahrt', 'Raumfahrt');
+  renderResults('/?search=Raumfahrt', 'Raumfahrt');
 
   expect(await screen.findByText(/Keine passenden Angebote gefunden/)).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'alle Institutionen ansehen' })).toHaveAttribute('href', '/institutionen');
+  expect(screen.getByRole('link', { name: 'alle Institutionen ansehen' })).toHaveAttribute('href', '/institutions');
   expect(screen.queryByRole('group', { name: 'Filter' })).not.toBeInTheDocument();
 });
 

@@ -22,8 +22,8 @@ const REDAKTION = me({ is_redaktion: true, agent_id: null, institution_id: null 
 const AGENT = me({ agent_id: uuid(1), institution_id: uuid(1) });
 
 const ROUTES = {
-  '/institutionen/neu': <InstitutionCreatePage />,
-  '/institutionen/:id/bearbeiten': <InstitutionEditPage />,
+  '/institutions/new': <InstitutionCreatePage />,
+  '/institutions/:id/edit': <InstitutionEditPage />,
 };
 
 const EXISTING = institution({
@@ -47,11 +47,11 @@ describe('create', () => {
   test('the redaktion creates an institution and lands on its edit form', async () => {
     jest.mocked(createInstitution).mockResolvedValue(institution({ id: uuid(5) }));
     jest.mocked(getInstitution).mockResolvedValue(institution({ id: uuid(5) }));
-    const { authLoaded } = renderRoutes(ROUTES, '/institutionen/neu', REDAKTION);
+    const { authLoaded } = renderRoutes(ROUTES, '/institutions/new', REDAKTION);
     await authLoaded();
     expect(screen.getByRole('heading', { level: 1, name: 'Neue Institution' })).toBeInTheDocument();
     expect(screen.getByText('Das Logo können Sie nach dem Anlegen hochladen.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Abbrechen' })).toHaveAttribute('href', '/verwaltung');
+    expect(screen.getByRole('link', { name: 'Abbrechen' })).toHaveAttribute('href', '/settings/institutions');
 
     fireEvent.change(screen.getByRole('combobox', { name: 'Art der Institution' }), { target: { value: 'stiftung' } });
     type('Name', ' Naturstiftung ');
@@ -61,7 +61,7 @@ describe('create', () => {
     type('Adresse', 'https://natur.example.org');
     save('Anlegen');
 
-    await waitFor(() => expect(currentLocation()).toBe(`/institutionen/${uuid(5)}/bearbeiten (created)`));
+    await waitFor(() => expect(currentLocation()).toBe(`/institutions/${uuid(5)}/edit (created)`));
     expect(createInstitution).toHaveBeenCalledWith(
       {
         institution_type: 'stiftung',
@@ -83,7 +83,7 @@ describe('create', () => {
   });
 
   test('shows the field errors only after the first attempt, and sends nothing', async () => {
-    const { authLoaded } = renderRoutes(ROUTES, '/institutionen/neu', REDAKTION);
+    const { authLoaded } = renderRoutes(ROUTES, '/institutions/new', REDAKTION);
     await authLoaded();
     expect(screen.queryByText('Bitte ausfüllen.')).not.toBeInTheDocument();
 
@@ -103,14 +103,14 @@ describe('create', () => {
   });
 
   test('an agent may not create institutions', async () => {
-    const { authLoaded } = renderRoutes(ROUTES, '/institutionen/neu', AGENT);
+    const { authLoaded } = renderRoutes(ROUTES, '/institutions/new', AGENT);
     await authLoaded();
     expect(screen.getByRole('heading', { name: 'Keine Berechtigung' })).toBeInTheDocument();
   });
 
   test('shows why the backend refused, in German', async () => {
     jest.mocked(createInstitution).mockRejectedValue(new ApiError(400, 'Bad Request', 'Constraint violation'));
-    const { authLoaded } = renderRoutes(ROUTES, '/institutionen/neu', REDAKTION);
+    const { authLoaded } = renderRoutes(ROUTES, '/institutions/new', REDAKTION);
     await authLoaded();
     fireEvent.change(screen.getByRole('combobox', { name: 'Art der Institution' }), { target: { value: 'amt' } });
     type('Name', 'Amt');
@@ -128,7 +128,7 @@ describe('create', () => {
 describe('edit', () => {
   test('an agent edits everything but the type, and does not send it', async () => {
     jest.mocked(updateInstitution).mockResolvedValue(EXISTING);
-    const { authLoaded } = renderRoutes(ROUTES, `/institutionen/${uuid(1)}/bearbeiten`, AGENT);
+    const { authLoaded } = renderRoutes(ROUTES, `/institutions/${uuid(1)}/edit`, AGENT);
     await authLoaded();
     expect(await screen.findByRole('heading', { level: 1, name: 'Institution bearbeiten' })).toBeInTheDocument();
     const typeSelect = screen.getByRole('combobox', { name: 'Art der Institution' });
@@ -136,16 +136,18 @@ describe('edit', () => {
     expect(typeSelect).toHaveValue('verein');
     expect(typeSelect).toHaveAccessibleDescription('Nur die Redaktion kann die Art ändern.');
     expect(field('Name')).toHaveValue('Umweltverein');
-    expect(screen.queryByText('Logo', { selector: 'legend' })).not.toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Logo von Umweltverein' })).toBeInTheDocument();
+    expect(screen.getByText('Nur die Redaktion kann das Logo ändern.')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Logo hochladen')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Institution löschen' })).not.toBeInTheDocument();
     expect(getOffers).not.toHaveBeenCalled();
-    expect(screen.getByRole('link', { name: 'Abbrechen' })).toHaveAttribute('href', `/institutionen/${uuid(1)}`);
+    expect(screen.getByRole('link', { name: 'Abbrechen' })).toHaveAttribute('href', `/institutions/${uuid(1)}`);
 
     type('Name', 'Umweltverein Magdeburg');
     type('Adresse', '');
     save();
 
-    await waitFor(() => expect(currentLocation()).toBe(`/institutionen/${uuid(1)}`));
+    await waitFor(() => expect(currentLocation()).toBe(`/institutions/${uuid(1)}`));
     expect(updateInstitution).toHaveBeenCalledWith(
       uuid(1),
       {
@@ -162,16 +164,16 @@ describe('edit', () => {
     jest.mocked(updateInstitution).mockResolvedValue(EXISTING);
     jest.mocked(uploadInstitutionLogo).mockResolvedValue(institution({ logo_url: '/public/neu.png' }));
     jest.mocked(deleteInstitutionLogo).mockResolvedValue(undefined);
-    const { authLoaded } = renderRoutes(ROUTES, `/institutionen/${uuid(1)}/bearbeiten`, REDAKTION);
+    const { authLoaded } = renderRoutes(ROUTES, `/institutions/${uuid(1)}/edit`, REDAKTION);
     await authLoaded();
     await screen.findByRole('heading', { level: 1, name: 'Institution bearbeiten' });
 
     const file = new File(['png'], 'logo.png', { type: 'image/png' });
-    fireEvent.change(screen.getByLabelText('Bild wählen'), { target: { files: [file] } });
+    fireEvent.change(screen.getByLabelText('Logo hochladen'), { target: { files: [file] } });
     expect(await screen.findByRole('img', { name: 'Logo: aktuelles Bild' })).toHaveAttribute('src', '/public/neu.png');
     expect(uploadInstitutionLogo).toHaveBeenCalledWith(uuid(1), file, 'access-token');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Bild entfernen' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Logo entfernen' }));
     expect(await screen.findByRole('img', { name: 'Logo: kein Bild' })).toBeInTheDocument();
     expect(deleteInstitutionLogo).toHaveBeenCalledWith(uuid(1), 'access-token');
 
@@ -187,26 +189,26 @@ describe('edit', () => {
 
     fireEvent.change(screen.getByRole('combobox', { name: 'Art der Institution' }), { target: { value: 'stiftung' } });
     save();
-    await waitFor(() => expect(currentLocation()).toBe(`/institutionen/${uuid(1)}`));
+    await waitFor(() => expect(currentLocation()).toBe(`/institutions/${uuid(1)}`));
     expect(jest.mocked(updateInstitution).mock.calls[0][1]).toMatchObject({ institution_type: 'stiftung' });
   });
 
   test('an agent of another institution may not edit it, and nothing is loaded', async () => {
-    const { authLoaded } = renderRoutes(ROUTES, `/institutionen/${uuid(2)}/bearbeiten`, AGENT);
+    const { authLoaded } = renderRoutes(ROUTES, `/institutions/${uuid(2)}/edit`, AGENT);
     await authLoaded();
     expect(screen.getByRole('heading', { name: 'Keine Berechtigung' })).toBeInTheDocument();
     expect(getInstitution).not.toHaveBeenCalled();
   });
 
   test('an invalid id is not found', async () => {
-    const { authLoaded } = renderRoutes(ROUTES, '/institutionen/abc/bearbeiten', REDAKTION);
+    const { authLoaded } = renderRoutes(ROUTES, '/institutions/abc/edit', REDAKTION);
     await authLoaded();
     expect(screen.getByText('Diese Institution gibt es nicht.')).toBeInTheDocument();
   });
 
   test('an unknown id is not found', async () => {
     jest.mocked(getInstitution).mockRejectedValue(new ApiError(404, 'Not Found', 'Institution not found'));
-    const { authLoaded } = renderRoutes(ROUTES, `/institutionen/${uuid(9)}/bearbeiten`, REDAKTION);
+    const { authLoaded } = renderRoutes(ROUTES, `/institutions/${uuid(9)}/edit`, REDAKTION);
     await authLoaded();
     expect(await screen.findByText('Diese Institution gibt es nicht.')).toBeInTheDocument();
   });

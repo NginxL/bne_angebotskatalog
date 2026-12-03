@@ -6,9 +6,9 @@ import Home from "./pages/Home";
 import InstitutionPage from "./pages/InstitutionPage";
 import InstitutionsPage from "./pages/InstitutionsPage";
 import OfferPage from "./pages/OfferPage";
-import { AgentCreatePage, AgentEditPage, ProfilePage } from "./pages/AgentFormPage";
+import { AgentCreatePage, AgentEditPage } from "./pages/AgentFormPage";
 import { InstitutionCreatePage, InstitutionEditPage } from "./pages/InstitutionFormPage";
-import { ManagementPage } from "./pages/ManagementPage";
+import { SettingsPage } from "./pages/SettingsPage";
 import { OfferCreatePage, OfferEditPage } from "./pages/OfferFormPage";
 
 function App() {
@@ -18,17 +18,17 @@ function App() {
         <Header />
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/institutionen" element={<InstitutionsPage />} />
-          <Route path="/institutionen/:id" element={<InstitutionPage />} />
-          <Route path="/institutionen/neu" element={<InstitutionCreatePage />} />
-          <Route path="/institutionen/:id/bearbeiten" element={<InstitutionEditPage />} />
-          <Route path="/institutionen/:id/angebote/neu" element={<OfferCreatePage />} />
-          <Route path="/institutionen/:id/agenten/neu" element={<AgentCreatePage />} />
-          <Route path="/angebote/:id" element={<OfferPage />} />
-          <Route path="/angebote/:id/bearbeiten" element={<OfferEditPage />} />
-          <Route path="/agenten/:id/bearbeiten" element={<AgentEditPage />} />
-          <Route path="/profil" element={<ProfilePage />} />
-          <Route path="/verwaltung" element={<ManagementPage />} />
+          <Route path="/institutions" element={<InstitutionsPage />} />
+          <Route path="/institutions/:id" element={<InstitutionPage />} />
+          <Route path="/institutions/new" element={<InstitutionCreatePage />} />
+          <Route path="/institutions/:id/edit" element={<InstitutionEditPage />} />
+          <Route path="/institutions/:id/offers/new" element={<OfferCreatePage />} />
+          <Route path="/institutions/:id/agents/new" element={<AgentCreatePage />} />
+          <Route path="/offers/:id" element={<OfferPage />} />
+          <Route path="/offers/:id/edit" element={<OfferEditPage />} />
+          <Route path="/agents/:id/edit" element={<AgentEditPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/settings/:tab" element={<SettingsPage />} />
           <Route path="/callback" element={<Callback />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

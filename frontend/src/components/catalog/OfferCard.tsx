@@ -44,7 +44,7 @@ export const OfferCard = ({ offer, headingLevel: Heading = 'h3', institution, ch
         </div>
       )}
       <Heading className="font-semibold leading-snug text-[var(--text-h)]">
-        <Link to={`/angebote/${offer.id}`} className="after:absolute after:inset-0">
+        <Link to={`/offers/${offer.id}`} className="after:absolute after:inset-0">
           {offer.name}
         </Link>
       </Heading>

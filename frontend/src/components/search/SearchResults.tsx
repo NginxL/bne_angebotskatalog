@@ -43,7 +43,7 @@ export const SearchResults = ({ query, institutions, offers }: SearchResultsProp
     return (
       <p>
         Keine passenden Angebote gefunden. Andere Begriffe ausprobieren oder{' '}
-        <Link to="/institutionen" className="text-[var(--accent)] underline">
+        <Link to="/institutions" className="text-[var(--accent)] underline">
           alle Institutionen ansehen
         </Link>
         .

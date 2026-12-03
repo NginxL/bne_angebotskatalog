@@ -14,8 +14,8 @@ jest.mock('../../api/offers');
 
 const AGENT = me({ agent_id: uuid(1), institution_id: uuid(1) });
 const ROUTES = {
-  '/institutionen/:id/angebote/neu': <OfferCreatePage />,
-  '/angebote/:id/bearbeiten': <OfferEditPage />,
+  '/institutions/:id/offers/new': <OfferCreatePage />,
+  '/offers/:id/edit': <OfferEditPage />,
 };
 
 const EXISTING = offer({
@@ -44,11 +44,24 @@ beforeEach(() => {
 const field = (name: string) => screen.getByRole('textbox', { name });
 const type = (name: string, value: string) => fireEvent.change(field(name), { target: { value } });
 const choose = (name: string, value: string) => fireEvent.change(screen.getByRole('combobox', { name }), { target: { value } });
-const check = (group: string, name: string) =>
-  fireEvent.click(within(screen.getByRole('group', { name: group })).getByRole('checkbox', { name }));
+/** Choose `name` in the "+" list of a `ChoicePicker` (`one` / `many`: its noun). */
+const pick = (one: string, many: string, name: string) => {
+  fireEvent.click(screen.getByRole('button', { name: `${one} hinzufügen` }));
+  fireEvent.click(within(screen.getByRole('list', { name: `Weitere ${many}` })).getByRole('button', { name }));
+};
+const addOwnTargetGroup = (text: string) => {
+  fireEvent.click(screen.getByRole('button', { name: 'Zielgruppe hinzufügen' }));
+  fireEvent.change(screen.getByRole('textbox', { name: 'Andere Zielgruppe' }), { target: { value: text } });
+  fireEvent.keyDown(screen.getByRole('textbox', { name: 'Andere Zielgruppe' }), { key: 'Enter' });
+};
+const chosen = (many: string) =>
+  within(screen.getByRole('list', { name: `Gewählte ${many}` }))
+    .queryAllByRole('listitem')
+    .map((item) => item.textContent)
+    .filter(Boolean);
 
 const openCreate = async () => {
-  const result = renderRoutes(ROUTES, `/institutionen/${uuid(1)}/angebote/neu`, AGENT);
+  const result = renderRoutes(ROUTES, `/institutions/${uuid(1)}/offers/new`, AGENT);
   await result.authLoaded();
   await screen.findByRole('heading', { level: 1, name: 'Neues Angebot' });
   await waitFor(() => expect(screen.getByRole('option', { name: 'Ben Muster' })).toBeInTheDocument());
@@ -67,7 +80,7 @@ describe('create', () => {
   test('an agent creates an offer with everything and lands on its edit form', async () => {
     jest.mocked(createOffer).mockResolvedValue(offer({ id: uuid(9) }));
     await openCreate();
-    expect(screen.getByText('von Umweltverein')).toBeInTheDocument();
+    expect(screen.getByText('Umweltverein')).toBeInTheDocument();
     expect(screen.getByText('Ein Bild können Sie nach dem Anlegen hochladen.')).toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: 'Betrag in Euro' })).not.toBeInTheDocument();
 
@@ -80,17 +93,12 @@ describe('create', () => {
     type('Betrag in Euro', '4,50');
     type('Pro', 'pro Kind');
     type('Hinweis zu den Kosten', 'Geschwister frei');
-    check('Zielgruppen', 'Familien');
-    check('Zielgruppen', 'Grundschulkinder');
-    type('Weitere Zielgruppen', 'Senioren, , familien');
-    check('Wo findet es statt?', 'An einem dritten Ort');
-    check('Welche Ziele unterstützt es?', '15 Leben an Land');
     fireEvent.click(screen.getByRole('checkbox', { name: 'Das Angebot hat eine eigene Adresse' }));
     type('Straße und Hausnummer', 'Waldweg 1');
     type('Postleitzahl', '39114');
     fireEvent.click(screen.getByRole('button', { name: 'Anlegen' }));
 
-    await waitFor(() => expect(currentLocation()).toBe(`/angebote/${uuid(9)}/bearbeiten (created)`));
+    await waitFor(() => expect(currentLocation()).toBe(`/offers/${uuid(9)}/edit (created)`));
     expect(await screen.findByText('Das Angebot ist angelegt. Jetzt können Sie ein Bild hochladen.')).toBeInTheDocument();
     expect(createOffer).toHaveBeenCalledWith(
       {
@@ -109,14 +117,35 @@ describe('create', () => {
         cost_note: 'Geschwister frei',
         min_participants: 5,
         max_participants: 25,
-        locations: ['dritter_ort'],
-        target_groups: ['grundschulkinder', 'familien', 'Senioren'],
-        sdgs: [15],
+        locations: [],
+        target_groups: [],
+        sdgs: [],
         address: expect.objectContaining({ address_street: 'Waldweg 1', address_zip_code: '39114' }),
         link: null,
       },
       'access-token',
     );
+  });
+
+  test('the pickers send places, target groups (own ones too) and goals', async () => {
+    jest.mocked(createOffer).mockResolvedValue(offer({ id: uuid(9) }));
+    await openCreate();
+    fillRequired();
+    pick('Zielgruppe', 'Zielgruppen', 'Familien');
+    pick('Zielgruppe', 'Zielgruppen', 'Grundschulkinder');
+    addOwnTargetGroup(' Senioren ');
+    addOwnTargetGroup('familien');
+    expect(chosen('Zielgruppen')).toEqual(['Grundschulkinder', 'Familien', 'Senioren']);
+    pick('Ort', 'Orte', 'An einem dritten Ort');
+    pick('Nachhaltigkeitsziel', 'Nachhaltigkeitsziele', '15 Leben an Land');
+    fireEvent.click(screen.getByRole('button', { name: 'Anlegen' }));
+
+    await waitFor(() => expect(createOffer).toHaveBeenCalled());
+    expect(jest.mocked(createOffer).mock.calls[0][0]).toMatchObject({
+      locations: ['dritter_ort'],
+      target_groups: ['grundschulkinder', 'familien', 'Senioren'],
+      sdgs: [15],
+    });
   });
 
   test('a free offer without extras sends nulls', async () => {
@@ -150,7 +179,6 @@ describe('create', () => {
     choose('Kosten', 'paid');
     type('Mindestens', '10');
     type('Höchstens', '5');
-    type('Weitere Zielgruppen', 'x'.repeat(65));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Das Angebot hat eine eigene Adresse' }));
     fireEvent.click(screen.getByRole('button', { name: 'Anlegen' }));
 
@@ -160,7 +188,6 @@ describe('create', () => {
     expect(screen.getByRole('combobox', { name: 'Einheit' })).toHaveAccessibleDescription('Bitte eine Einheit wählen.');
     expect(field('Betrag in Euro')).toHaveAccessibleDescription('Bitte einen Betrag größer als 0 angeben, z. B. 3,50.');
     expect(field('Höchstens')).toHaveAccessibleDescription('Darf nicht kleiner als die Mindestzahl sein.');
-    expect(field('Weitere Zielgruppen')).toHaveAccessibleDescription(/höchstens 64 Zeichen/);
     expect(field('Straße und Hausnummer')).toHaveAccessibleDescription('Bitte ausfüllen.');
 
     type('Wiederholung alle', '');
@@ -178,21 +205,21 @@ describe('create', () => {
   });
 
   test('an agent of another institution may not add offers', async () => {
-    const { authLoaded } = renderRoutes(ROUTES, `/institutionen/${uuid(2)}/angebote/neu`, AGENT);
+    const { authLoaded } = renderRoutes(ROUTES, `/institutions/${uuid(2)}/offers/new`, AGENT);
     await authLoaded();
     expect(screen.getByRole('heading', { name: 'Keine Berechtigung' })).toBeInTheDocument();
     expect(getInstitution).not.toHaveBeenCalled();
   });
 
   test('an invalid institution id is not found', async () => {
-    const { authLoaded } = renderRoutes(ROUTES, '/institutionen/x/angebote/neu', AGENT);
+    const { authLoaded } = renderRoutes(ROUTES, '/institutions/x/offers/new', AGENT);
     await authLoaded();
     expect(screen.getByText('Diese Institution gibt es nicht.')).toBeInTheDocument();
   });
 
   test('an unknown institution is not found', async () => {
     jest.mocked(getInstitution).mockRejectedValue(new ApiError(404, 'Not Found'));
-    const { authLoaded } = renderRoutes(ROUTES, `/institutionen/${uuid(1)}/angebote/neu`, AGENT);
+    const { authLoaded } = renderRoutes(ROUTES, `/institutions/${uuid(1)}/offers/new`, AGENT);
     await authLoaded();
     expect(await screen.findByText('Diese Institution gibt es nicht.')).toBeInTheDocument();
   });
@@ -210,7 +237,7 @@ describe('create', () => {
 
 describe('edit', () => {
   const openEdit = async (user = AGENT) => {
-    const result = renderRoutes(ROUTES, `/angebote/${uuid(4)}/bearbeiten`, user);
+    const result = renderRoutes(ROUTES, `/offers/${uuid(4)}/edit`, user);
     await result.authLoaded();
     return result;
   };
@@ -220,15 +247,18 @@ describe('edit', () => {
     await openEdit();
     expect(await screen.findByRole('heading', { level: 1, name: 'Angebot bearbeiten' })).toBeInTheDocument();
     expect(field('Betrag in Euro')).toHaveValue('3,50');
-    expect(field('Weitere Zielgruppen')).toHaveValue('senioren, azubis');
-    expect(screen.getByRole('checkbox', { name: 'Familien' })).toBeChecked();
+    expect(chosen('Zielgruppen')).toEqual(['Familien', 'Senioren', 'Azubis']);
+    expect(chosen('Orte')).toEqual(['Online']);
     expect(screen.getByRole('checkbox', { name: 'Das Angebot hat eine eigene Adresse' })).toBeChecked();
     expect(field('Straße und Hausnummer')).toHaveValue('Zooallee 2');
-    expect(screen.getByRole('link', { name: 'Abbrechen' })).toHaveAttribute('href', `/angebote/${uuid(4)}`);
+    expect(
+      within(screen.getByRole('list', { name: 'Gewählte Nachhaltigkeitsziele' })).getByRole('img', { name: 'SDG 4: Hochwertige Bildung' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Abbrechen' })).toHaveAttribute('href', `/offers/${uuid(4)}`);
 
     fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
 
-    await waitFor(() => expect(currentLocation()).toBe(`/angebote/${uuid(4)}`));
+    await waitFor(() => expect(currentLocation()).toBe(`/offers/${uuid(4)}`));
     expect(updateOffer).toHaveBeenCalledWith(
       uuid(4),
       expect.objectContaining({
@@ -264,7 +294,7 @@ describe('edit', () => {
     await screen.findByRole('heading', { level: 1, name: 'Angebot bearbeiten' });
 
     const file = new File(['png'], 'b.png', { type: 'image/png' });
-    fireEvent.change(screen.getByLabelText('Anderes Bild wählen'), { target: { files: [file] } });
+    fireEvent.change(screen.getByLabelText('Bild ändern'), { target: { files: [file] } });
     expect(await screen.findByRole('img', { name: 'Bild: aktuelles Bild' })).toHaveAttribute('src', '/public/neu.png');
     expect(uploadOfferImage).toHaveBeenCalledWith(uuid(4), file, 'access-token');
     fireEvent.click(screen.getByRole('button', { name: 'Bild entfernen' }));
@@ -273,7 +303,7 @@ describe('edit', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Angebot löschen' }));
     fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Angebot löschen' }));
-    await waitFor(() => expect(currentLocation()).toBe(`/institutionen/${uuid(1)}`));
+    await waitFor(() => expect(currentLocation()).toBe(`/institutions/${uuid(1)}`));
     expect(deleteOffer).toHaveBeenCalledWith(uuid(4), 'access-token');
   });
 
@@ -283,7 +313,7 @@ describe('edit', () => {
   });
 
   test('an invalid id is not found', async () => {
-    const { authLoaded } = renderRoutes(ROUTES, '/angebote/0/bearbeiten', AGENT);
+    const { authLoaded } = renderRoutes(ROUTES, '/offers/0/edit', AGENT);
     await authLoaded();
     expect(screen.getByText('Dieses Angebot gibt es nicht.')).toBeInTheDocument();
   });

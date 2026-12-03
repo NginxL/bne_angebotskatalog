@@ -38,7 +38,7 @@ test('without a query there is only the search and "Stöbern"', async () => {
   renderHome();
 
   expect(screen.getByRole('searchbox', { name: 'Angebote suchen' })).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Stöbern' })).toHaveAttribute('href', '/institutionen');
+  expect(screen.getByRole('link', { name: 'Stöbern' })).toHaveAttribute('href', '/institutions');
   expect(screen.getByRole('heading', { level: 1, name: 'Angebote finden' })).toHaveClass('sr-only');
   expect(screen.queryByRole('region')).not.toBeInTheDocument();
   expect(document.title).toBe('BNE Angebotskatalog');
@@ -55,7 +55,7 @@ test('searching puts the query into the URL and shows the offers', async () => {
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Ausflug' } });
   fireEvent.click(screen.getByRole('button', { name: 'Suchen' }));
 
-  expect(currentLocation()).toBe('/?suche=Ausflug');
+  expect(currentLocation()).toBe('/?search=Ausflug');
   expect(await screen.findByText('Grund')).toBeInTheDocument();
   expect(screen.getByRole('region', { name: 'Passende Angebote' })).toBeInTheDocument();
   expect(screen.queryByRole('heading', { level: 2 })).not.toBeInTheDocument();
@@ -65,18 +65,18 @@ test('searching puts the query into the URL and shows the offers', async () => {
 
 test('a new query drops the filters', async () => {
   searchMock.mockResolvedValue({ results: [{ offer_id: uuid(1), score: 1, reason: 'Grund' }] });
-  renderHome('/?suche=Zoo&art=kino');
+  renderHome('/?search=Zoo&type=kino');
   await screen.findByText(/Keine Angebote passen/);
 
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Wald' } });
   fireEvent.click(screen.getByRole('button', { name: 'Suchen' }));
 
-  expect(currentLocation()).toBe('/?suche=Wald');
+  expect(currentLocation()).toBe('/?search=Wald');
 });
 
 test('a query in the URL fills the search box and searches', async () => {
   searchMock.mockResolvedValue({ results: [] });
-  renderHome('/?suche=%20Kino%20');
+  renderHome('/?search=%20Kino%20');
 
   expect(screen.getByRole('searchbox')).toHaveValue('Kino');
   await waitFor(() => expect(searchMock).toHaveBeenCalledWith('Kino'));
@@ -85,14 +85,14 @@ test('a query in the URL fills the search box and searches', async () => {
 
 test('waits for the lists before showing results', () => {
   getOffersMock.mockReturnValue(new Promise(() => {}));
-  renderHome('/?suche=Kino');
+  renderHome('/?search=Kino');
   expect(screen.getByRole('status', { name: 'Wird geladen' })).toBeInTheDocument();
   expect(searchMock).not.toHaveBeenCalled();
 });
 
 test('a refetch keeps showing the results', async () => {
   searchMock.mockResolvedValue({ results: [{ offer_id: uuid(1), score: 1, reason: 'Grund' }] });
-  const { store } = renderHome('/?suche=Zoo');
+  const { store } = renderHome('/?search=Zoo');
   await screen.findByText('Grund');
 
   getOffersMock.mockReturnValue(new Promise(() => {}));
@@ -107,7 +107,7 @@ test('a refetch keeps showing the results', async () => {
 test('shows the backend error', async () => {
   getOffersMock.mockRejectedValue(new ApiError(500, 'Internal Server Error', 'Internal server error'));
 
-  renderHome('/?suche=Kino');
+  renderHome('/?search=Kino');
 
   expect(await screen.findByRole('alert')).toHaveTextContent('Internal server error');
 });

@@ -19,10 +19,10 @@ const deleteInstitutionMock = jest.mocked(deleteInstitution);
 
 const REDAKTION = me({ is_redaktion: true, roles: ['redaktion'], agent_id: null, institution_id: null });
 
-const renderPage = (route = `/institutionen/${uuid(1)}`, user?: Me) =>
+const renderPage = (route = `/institutions/${uuid(1)}`, user?: Me) =>
   renderWithProviders(
     <Routes>
-      <Route path="/institutionen/:id" element={<InstitutionPage />} />
+      <Route path="/institutions/:id" element={<InstitutionPage />} />
       <Route path="/" element={<p>Startseite</p>} />
     </Routes>,
     { route, preloadedState: { auth: { config: null, session: user ? session({ user }) : null } } },
@@ -54,10 +54,15 @@ test('shows the institution with address, link, offers and agents', async () => 
   expect(screen.getByRole('img', { name: 'Logo von Umweltverein' })).toBeInTheDocument();
   expect(screen.getByText('Gartenweg 1')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'umwelt.example.org' })).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Alle Institutionen' })).toHaveAttribute('href', '/institutionen');
+  expect(screen.getByRole('link', { name: 'Alle Institutionen' })).toHaveAttribute('href', '/institutions');
 
   const offers = screen.getByRole('region', { name: 'Angebote' });
-  expect(within(offers).getByRole('link', { name: 'Baumpflanzaktion' })).toHaveAttribute('href', `/angebote/${uuid(6)}`);
+  // The cards explain themselves; the heading is only for screen readers
+  expect(within(offers).getByRole('heading', { level: 2, name: 'Angebote' })).toHaveClass('sr-only');
+  expect(within(offers).getByRole('link', { name: 'Baumpflanzaktion' })).toHaveAttribute('href', `/offers/${uuid(6)}`);
+  expect(within(screen.getByRole('region', { name: 'Ansprechpersonen' })).getByRole('heading', { level: 2 })).not.toHaveClass(
+    'sr-only',
+  );
   const agents = screen.getByRole('region', { name: 'Ansprechpersonen' });
   expect(within(agents).getByRole('heading', { name: 'Anna Beispiel' })).toBeInTheDocument();
 
@@ -67,7 +72,7 @@ test('shows the institution with address, link, offers and agents', async () => 
 });
 
 test('a logged-in user loads the agents with their token', async () => {
-  renderPage(`/institutionen/${uuid(1)}`, me());
+  renderPage(`/institutions/${uuid(1)}`, me());
   await loaded();
   expect(getAgentsMock).toHaveBeenCalledWith({ institution_id: uuid(1) }, 'access-token');
 });
@@ -98,7 +103,7 @@ test('shows failed offers and agents in their sections', async () => {
   );
 });
 
-test.each(['/institutionen/abc', '/institutionen/0'])('%s is not found without a request', (route) => {
+test.each(['/institutions/abc', '/institutions/0'])('%s is not found without a request', (route) => {
   renderPage(route);
   expect(screen.getByText('Diese Institution gibt es nicht.')).toBeInTheDocument();
   expect(getInstitutionMock).not.toHaveBeenCalled();
@@ -106,7 +111,7 @@ test.each(['/institutionen/abc', '/institutionen/0'])('%s is not found without a
 
 test('an unknown id is not found', async () => {
   getInstitutionMock.mockRejectedValue(new ApiError(404, 'Not Found', 'Institution not found'));
-  renderPage(`/institutionen/${uuid(99)}`);
+  renderPage(`/institutions/${uuid(99)}`);
   expect(await screen.findByText('Diese Institution gibt es nicht.')).toBeInTheDocument();
 });
 
@@ -122,7 +127,7 @@ describe('edit controls', () => {
     ['an outsider', me({ agent_id: null, institution_id: null })],
     ['an agent of another institution', me({ agent_id: uuid(9), institution_id: uuid(2) })],
   ])('%s sees none', async (_name, user) => {
-    renderPage(`/institutionen/${uuid(1)}`, user);
+    renderPage(`/institutions/${uuid(1)}`, user);
     await loaded();
     expect(screen.queryByRole('link', { name: 'Bearbeiten' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Neues Angebot' })).not.toBeInTheDocument();
@@ -130,29 +135,46 @@ describe('edit controls', () => {
   });
 
   test('an agent of the institution may edit and add offers, not delete', async () => {
-    renderPage(`/institutionen/${uuid(1)}`, me());
+    renderPage(`/institutions/${uuid(1)}`, me());
     await loaded();
-    expect(screen.getByRole('link', { name: 'Bearbeiten' })).toHaveAttribute('href', `/institutionen/${uuid(1)}/bearbeiten`);
-    expect(screen.getByRole('link', { name: 'Neues Angebot' })).toHaveAttribute(
+    const edit = screen.getByRole('link', { name: 'Bearbeiten' });
+    expect(edit).toHaveAttribute('href', `/institutions/${uuid(1)}/edit`);
+    // On one line with the back link
+    expect(edit.closest('div.justify-between')).toContainElement(screen.getByRole('link', { name: 'Alle Institutionen' }));
+    // "Neues Angebot" is a card after the offers
+    const cards = within(screen.getByRole('region', { name: 'Angebote' })).getAllByRole('listitem');
+    expect(cards).toHaveLength(3);
+    expect(within(cards[2]).getByRole('link', { name: 'Neues Angebot' })).toHaveAttribute(
       'href',
-      `/institutionen/${uuid(1)}/angebote/neu`,
+      `/institutions/${uuid(1)}/offers/new`,
     );
     expect(screen.queryByRole('link', { name: 'Neue Ansprechperson' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Institution löschen' })).not.toBeInTheDocument();
   });
 
-  test('the redaktion may add agents', async () => {
-    renderPage(`/institutionen/${uuid(1)}`, REDAKTION);
+  test('an editor of an institution without offers gets only the "Neues Angebot" card', async () => {
+    getOffersMock.mockResolvedValue([]);
+    renderPage(`/institutions/${uuid(1)}`, me());
     await loaded();
-    expect(screen.getByRole('link', { name: 'Neue Ansprechperson' })).toHaveAttribute(
+    expect(screen.queryByText('Noch keine Angebote.')).not.toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Angebote' })).getByRole('link', { name: 'Neues Angebot' })).toBeInTheDocument();
+  });
+
+  test('the redaktion may add agents, also to an institution without any', async () => {
+    getAgentsMock.mockResolvedValue([]);
+    renderPage(`/institutions/${uuid(1)}`, REDAKTION);
+    await loaded();
+    expect(screen.queryByText('Keine Ansprechpersonen eingetragen.')).not.toBeInTheDocument();
+    const agents = screen.getByRole('region', { name: 'Ansprechpersonen' });
+    expect(within(agents).getByRole('link', { name: 'Neue Ansprechperson' })).toHaveAttribute(
       'href',
-      `/institutionen/${uuid(1)}/agenten/neu`,
+      `/institutions/${uuid(1)}/agents/new`,
     );
   });
 
   test('the redaktion may delete after confirming, then goes to the start page', async () => {
     deleteInstitutionMock.mockResolvedValue(undefined);
-    renderPage(`/institutionen/${uuid(1)}`, REDAKTION);
+    renderPage(`/institutions/${uuid(1)}`, REDAKTION);
     await loaded();
 
     fireEvent.click(screen.getByRole('button', { name: 'Institution löschen' }));
@@ -169,7 +191,7 @@ describe('edit controls', () => {
   });
 
   test('nothing happens when the redaktion cancels', async () => {
-    renderPage(`/institutionen/${uuid(1)}`, REDAKTION);
+    renderPage(`/institutions/${uuid(1)}`, REDAKTION);
     await loaded();
 
     fireEvent.click(screen.getByRole('button', { name: 'Institution löschen' }));
@@ -182,7 +204,7 @@ describe('edit controls', () => {
   test('a failed delete is shown in the dialog', async () => {
     deleteInstitutionMock.mockRejectedValue(new ApiError(403, 'Forbidden', 'Not allowed to edit this institution'));
     getAgentsMock.mockRejectedValue(new ApiError(500, 'Error'));
-    renderPage(`/institutionen/${uuid(1)}`, REDAKTION);
+    renderPage(`/institutions/${uuid(1)}`, REDAKTION);
     await loaded();
 
     fireEvent.click(screen.getByRole('button', { name: 'Institution löschen' }));
@@ -197,7 +219,7 @@ describe('edit controls', () => {
   test('an institution without offers and agents says so', async () => {
     getOffersMock.mockResolvedValue([]);
     getAgentsMock.mockResolvedValue([]);
-    renderPage(`/institutionen/${uuid(1)}`, REDAKTION);
+    renderPage(`/institutions/${uuid(1)}`, REDAKTION);
     await loaded();
 
     fireEvent.click(screen.getByRole('button', { name: 'Institution löschen' }));

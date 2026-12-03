@@ -27,7 +27,7 @@ const renderGuarded = (options: { loggedIn?: ReturnType<typeof me>; allowed?: (u
     </StrictMode>,
     {
       withAuth: true,
-      route: `/institutionen/${uuid(3)}/bearbeiten`,
+      route: `/institutions/${uuid(3)}/edit`,
       preloadedState: { auth: { config: null, session: options.loggedIn ? session({ user: options.loggedIn }) : null } },
     },
   );
@@ -45,7 +45,7 @@ test('logged out, it starts one login that returns to the requested path', async
   await configLoaded(store);
   await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
   expect(assign.mock.calls[0][0]).toMatch(/^https:\/\/auth\.example\.org\/application\/o\/authorize\/\?/);
-  expect(JSON.parse(sessionStorage.getItem('bne.login')!).returnTo).toBe(`/institutionen/${uuid(3)}/bearbeiten`);
+  expect(JSON.parse(sessionStorage.getItem('bne.login')!).returnTo).toBe(`/institutions/${uuid(3)}/edit`);
   expect(screen.queryByText('Geheimes Formular')).not.toBeInTheDocument();
 });
 
@@ -124,7 +124,7 @@ test('logging out on a guarded page goes to the start page without a new login',
   const assign = jest.spyOn(browser, 'assign').mockImplementation(() => {});
   const { authLoaded } = renderRoutes(
     {
-      '/verwaltung': (
+      '/settings': (
         <>
           <UserMenu />
           <RequireAuth>
@@ -134,7 +134,7 @@ test('logging out on a guarded page goes to the start page without a new login',
       ),
       '/': <p>Startseite</p>,
     },
-    '/verwaltung',
+    '/settings',
     me(),
   );
   await authLoaded();
@@ -151,8 +151,8 @@ test('an expired session offers to log in again instead of leaving the page', as
   getAuthConfigMock.mockResolvedValue(authConfig());
   const assign = jest.spyOn(browser, 'assign').mockImplementation(() => {});
   const { store, authLoaded } = renderRoutes(
-    { '/verwaltung': <RequireAuth><p>Geheimes Formular</p></RequireAuth> },
-    '/verwaltung',
+    { '/settings': <RequireAuth><p>Geheimes Formular</p></RequireAuth> },
+    '/settings',
     me(),
   );
   await authLoaded();
@@ -165,5 +165,5 @@ test('an expired session offers to log in again instead of leaving the page', as
   expect(assign).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Erneut anmelden' }));
   await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
-  expect(JSON.parse(sessionStorage.getItem('bne.login')!).returnTo).toBe('/verwaltung');
+  expect(JSON.parse(sessionStorage.getItem('bne.login')!).returnTo).toBe('/settings');
 });
