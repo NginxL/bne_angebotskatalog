@@ -12,7 +12,7 @@ const ICON_LINK =
   "inline-flex items-center rounded-md border border-[var(--border)] p-1.5 hover:border-[var(--text-h)] hover:text-[var(--text-h)]";
 
 /**
- * Login button, or the user, where to edit and a logout button; nothing if login is off.
+ * Login button, or where to edit and a logout button; nothing if login is off.
  * An agent gets icon links to their profile and their institution's page (where they edit it and
  * its offers), everyone else "Verwaltung".
  */

@@ -15,11 +15,6 @@ export const InstitutionsTab = () => {
   );
   return (
     <>
-      <p className="mb-4">Als Redaktion können Sie alle Institutionen, Angebote und Ansprechpersonen bearbeiten.</p>
-      <Link to="/institutions/new" className={ACTION_LINK}>
-        <IconPlus size={16} aria-hidden="true" />
-        Neue Institution
-      </Link>
       <Loaded load={load} inline notFound="Nicht gefunden." errorTitle="Die Institutionen konnten nicht geladen werden.">
         {(institutions) =>
           institutions.length === 0 ? (

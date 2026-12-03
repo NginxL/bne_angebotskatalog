@@ -10,7 +10,7 @@ interface SearchFormProps {
   onSearch: (query: string) => void;
 }
 
-/** One-line free-text search; the placeholder types out examples in turn. Key it by the query to reset it. */
+/** One-line free-text search; the placeholder types out the first example, then random ones. Key it by the query to reset it. */
 export const SearchForm = ({ initialQuery, onSearch }: SearchFormProps) => {
   const [draft, setDraft] = useState(initialQuery);
   const [exampleIndex, setExampleIndex] = useState(0);
@@ -25,7 +25,7 @@ export const SearchForm = ({ initialQuery, onSearch }: SearchFormProps) => {
     }
 
     const timer = setTimeout(() => {
-      setExampleIndex((index) => (index + 1) % EXAMPLE_QUERIES.length);
+      setExampleIndex(Math.floor(Math.random() * EXAMPLE_QUERIES.length));
       setTypedLength(0);
     }, EXAMPLE_INTERVAL_MS);
     return () => clearTimeout(timer);

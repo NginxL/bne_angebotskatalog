@@ -17,8 +17,6 @@ import type { Session } from '../store/slices/authSlice';
 
 const TITLE = 'Verwaltung – BNE Angebotskatalog';
 
-const HEADING = 'mb-6 text-3xl font-semibold tracking-tight text-[var(--text-h)]';
-
 /** The content of one of the role's tabs; the first tab is the fallback. */
 const tabContent = (tab: SettingsTabId, role: SettingsRole, session: Session) => {
   if (role.kind === 'redaktion') {
@@ -42,7 +40,6 @@ export const SettingsPage = () => {
         if (!role) {
           return (
             <Page title={TITLE}>
-              <h1 className={HEADING}>Verwaltung</h1>
               <p>
                 Ihr Konto ist keiner Institution zugeordnet, deshalb können Sie nichts bearbeiten. Bitte wenden Sie
                 sich an die Redaktion.
@@ -64,7 +61,6 @@ export const SettingsPage = () => {
         }
         return (
           <Page title={`${current.label} – ${TITLE}`}>
-            <h1 className={HEADING}>Verwaltung</h1>
             <SettingsTabs tabs={tabs} />
             {tabContent(current.id, role, session)}
           </Page>

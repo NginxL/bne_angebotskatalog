@@ -15,7 +15,6 @@ export const AgentsTab = ({ token }: { token: string }) => {
   }, [token]);
   return (
     <>
-      <p className="mb-4">Neue Ansprechpersonen legen Sie unter „Institutionen“ bei ihrer Institution an.</p>
       <Loaded load={load} inline notFound="Nicht gefunden." errorTitle="Die Ansprechpersonen konnten nicht geladen werden.">
         {({ agents, institutionNames }) =>
           agents.length === 0 ? (

@@ -38,8 +38,8 @@ describe('tabs', () => {
   test('the redaktion has institutions, offers and agents; /settings opens the first', async () => {
     await open('/settings');
     await waitFor(() => expect(currentLocation()).toBe('/settings/institutions'));
-    expect(screen.getByRole('heading', { level: 1, name: 'Verwaltung' })).toBeInTheDocument();
-    expect(tabs().getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+    expect(within(tabs().getByRole('list')).getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
       ['Institutionen', '/settings/institutions'],
       ['Angebote', '/settings/offers'],
       ['Ansprechpersonen', '/settings/agents'],
@@ -63,9 +63,12 @@ describe('tabs', () => {
     await open('/settings/institutions');
     await screen.findByRole('list', { name: 'Institutionen' });
 
+    expect(tabs().getByRole('link', { name: 'Neue Institution' })).toBeInTheDocument();
+
     fireEvent.click(tabs().getByRole('link', { name: 'Angebote' }));
     expect(currentLocation()).toBe('/settings/offers');
     expect(currentTab()).toHaveTextContent('Angebote');
+    expect(tabs().queryByRole('link', { name: 'Neue Institution' })).not.toBeInTheDocument();
     expect(await screen.findByRole('list', { name: 'Angebote' })).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Institutionen' })).not.toBeInTheDocument();
   });
@@ -85,6 +88,7 @@ describe('tabs', () => {
   test('a user without agent row can edit nothing and gets no tabs', async () => {
     await open('/settings/profile', me({ agent_id: null, institution_id: null }));
     expect(screen.getByText(/Ihr Konto ist keiner Institution zugeordnet/)).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
     expect(currentLocation()).toBe('/settings/profile');
   });
@@ -93,7 +97,11 @@ describe('tabs', () => {
 describe('redaktion', () => {
   test('sees all institutions by name with their actions', async () => {
     await open('/settings/institutions');
-    expect(screen.getByRole('link', { name: 'Neue Institution' })).toHaveAttribute('href', '/institutions/new');
+    // The link sits in the tab bar, after the tabs
+    const newInstitution = tabs().getByRole('link', { name: 'Neue Institution' });
+    expect(newInstitution).toHaveAttribute('href', '/institutions/new');
+    expect(tabs().getByRole('list').nextElementSibling).toBe(newInstitution);
+    expect(screen.queryByText(/Als Redaktion können Sie/)).not.toBeInTheDocument();
     const rows = within(await screen.findByRole('list', { name: 'Institutionen' })).getAllByRole('listitem');
     expect(rows.map((row) => within(row).getAllByRole('link')[0].textContent)).toEqual(['Umweltverein', 'Zoo']);
     expect(within(rows[0]).getByRole('link', { name: 'Umweltverein' })).toHaveAttribute('href', `/institutions/${uuid(1)}`);
@@ -134,7 +142,8 @@ describe('redaktion', () => {
     expect(within(rows[2]).getByRole('link', { name: 'Zoo-Führung' })).toHaveAttribute('href', `/offers/${uuid(3)}`);
     expect(within(rows[2]).getByRole('link', { name: 'Zoo-Führung bearbeiten' })).toHaveAttribute('href', `/offers/${uuid(3)}/edit`);
     expect(screen.queryByRole('link', { name: 'Neues Angebot' })).not.toBeInTheDocument();
-    expect(screen.getByText(/Neue Angebote legen Sie unter „Institutionen“/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Neue Institution' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Neue Angebote legen Sie unter/)).not.toBeInTheDocument();
   });
 
   test('without offers is told so', async () => {
@@ -162,6 +171,8 @@ describe('redaktion', () => {
     ]);
     expect(within(rows[0]).getByRole('link', { name: 'Umweltverein' })).toHaveAttribute('href', `/institutions/${uuid(1)}`);
     expect(within(rows[1]).getByRole('link', { name: 'Ben Muster bearbeiten' })).toHaveAttribute('href', `/agents/${uuid(4)}/edit`);
+    expect(screen.queryByRole('link', { name: 'Neue Institution' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Neue Ansprechpersonen legen Sie unter/)).not.toBeInTheDocument();
   });
 
   test('without agents is told so', async () => {

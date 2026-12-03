@@ -19,7 +19,6 @@ export const OffersTab = () => {
   }, []);
   return (
     <>
-      <p className="mb-4">Neue Angebote legen Sie unter „Institutionen“ bei ihrer Institution an.</p>
       <Loaded load={load} inline notFound="Nicht gefunden." errorTitle="Die Angebote konnten nicht geladen werden.">
         {({ offers, institutionNames }) =>
           offers.length === 0 ? (

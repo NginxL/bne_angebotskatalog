@@ -15,7 +15,7 @@ export interface SettingsTab {
  */
 export type SettingsRole = { kind: 'redaktion' } | { kind: 'agent'; agentId: string; institutionId: string };
 
-const REDAKTION_TABS: SettingsTab[] = [
+export const REDAKTION_TABS: SettingsTab[] = [
   { id: 'institutions', label: 'Institutionen' },
   { id: 'offers', label: 'Angebote' },
   { id: 'agents', label: 'Ansprechpersonen' },
