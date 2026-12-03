@@ -59,6 +59,26 @@ class TestSettings:
         monkeypatch.setenv("AUTHENTIK_ISSUER", "https://auth.example.org/application/o")
         assert authentik_settings().issuer == ISSUER
 
+    def test_authorize_url_defaults_to_the_issuer(self, authentik_env):
+        assert authentik_settings().authorize_url == "https://auth.example.org/application/o/authorize/"
+
+    @pytest.mark.parametrize("public", [
+        "http://localhost:9000/application/o/",
+        "http://localhost:9000/application/o",
+    ])
+    def test_public_issuer_changes_only_the_authorize_url(self, authentik_env, monkeypatch, public):
+        monkeypatch.setenv("AUTHENTIK_PUBLIC_ISSUER", public)
+        settings = authentik_settings()
+        assert settings.authorize_url == "http://localhost:9000/application/o/authorize/"
+        # The backend's own calls and the `iss` check stay on AUTHENTIK_ISSUER
+        assert settings.issuer == ISSUER
+        assert settings.jwks_url == JWKS_URL
+        assert settings.token_url == TOKEN_URL
+
+    def test_public_issuer_alone_does_not_enable_login(self, monkeypatch):
+        monkeypatch.setenv("AUTHENTIK_PUBLIC_ISSUER", "http://localhost:9000/application/o/")
+        assert authentik_settings() is None
+
 
 class TestValidateToken:
     async def test_valid_token_returns_claims(self, fake_authentik):

@@ -15,7 +15,7 @@ from app.auth import CurrentUser, get_current_user, get_optional_user, jwks_cach
 from app.database import get_async_session
 from app.institutions import Base
 from app.main import app
-from app.tests.authentik_mock import AUTHENTIK_ENV, FakeAuthentik
+from app.tests.authentik_mock import AUTHENTIK_ENV, AUTHENTIK_OPTIONAL_ENV, FakeAuthentik
 from app import auth
 
 # Shared in-memory SQLite database for the unit-level tests
@@ -44,7 +44,7 @@ def sqlite_engine(url: str):
 def no_authentik(monkeypatch):
     """Every test starts without Authentik settings and without cached keys,
     whatever the environment of the test run holds."""
-    for name in AUTHENTIK_ENV:
+    for name in [*AUTHENTIK_ENV, *AUTHENTIK_OPTIONAL_ENV]:
         monkeypatch.delenv(name, raising=False)
     jwks_cache.clear()
     yield

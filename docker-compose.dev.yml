@@ -39,6 +39,8 @@ services:
       AUTHENTIK_CLIENT_ID: ${AUTHENTIK_CLIENT_ID:-}
       AUTHENTIK_CLIENT_SECRET: ${AUTHENTIK_CLIENT_SECRET:-}
       AUTHENTIK_REDIRECT_URI: ${AUTHENTIK_REDIRECT_URI:-}
+      # Optional: Authentik's base URL as the browser sees it, if it differs from AUTHENTIK_ISSUER
+      AUTHENTIK_PUBLIC_ISSUER: ${AUTHENTIK_PUBLIC_ISSUER:-}
     volumes:
       # uvicorn reloads on changes in app/; includes backend/public, the upload folder
       - ./backend:/app
