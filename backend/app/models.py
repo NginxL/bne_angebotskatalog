@@ -215,7 +215,7 @@ class OfferSdgCreate(OfferSdgBase):
 class OfferSdgOut(OfferSdgBase):
     model_config = ConfigDict(from_attributes=True)
 
-# Search (prototype.md D6): a free-text query, institutions with their matching offers, best first
+# Search (prototype.md D11): ranked offers, best first, with match explanations
 class SearchRequest(BaseModel):
     query: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
 

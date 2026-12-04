@@ -115,7 +115,7 @@ behaviour the code *should* have, so a normal run reports them as `xfailed`.
 None are pinned at the moment:
 
 ```
-243 passed
+492 passed
 ```
 
 Those xfails are pinned defects, not a flaky-test allowance. When a bug is
